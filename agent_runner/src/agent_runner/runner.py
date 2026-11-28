@@ -71,8 +71,10 @@ def _resolve_resumed_log_root(settings, base, mode):
     saved = load_manifest(record)
     if settings['iterations'] < saved['iterations']:
         raise click.UsageError('agent.iterations cannot be less than the saved total')
-    fixed_keys = (settings.keys() | saved.keys()) - {'iterations', 'reject_if_not_improved'}
-    if any(settings.get(key) != saved.get(key) for key in fixed_keys):
+    if any(
+        settings.get(key) != saved.get(key)
+        for key in (settings.keys() | saved.keys()) - {'iterations', 'reject_if_not_improved'}
+    ):
         raise click.ClickException('manifest settings differ from the saved run')
     return record.parent
 

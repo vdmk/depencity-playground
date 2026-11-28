@@ -43,7 +43,7 @@ class EvaluatedRunner(InPlaceRunner):
             if self.resume and checkpoint.exists():
                 self.evaluator.restore_target(checkpoint.read_bytes())
             result = self.run_iteration(name, iteration, self.repo)
-            if result.return_code:
+            if result.return_code != 0:
                 return False
         return True
 
@@ -76,10 +76,7 @@ class EvaluatedRunner(InPlaceRunner):
         target = self.evaluator.target.relative_to(work_dir)
         with TemporaryDirectory() as directory:
             turn = Path(directory).resolve()
-            for relative in (target, self.evaluator.test_script):
-                destination = turn / relative
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(work_dir / relative, destination)
+            self._prepare_candidate(turn, target, work_dir)
             result = super().run_iteration(name, iteration, turn)
             candidate = checked_workspace_path(turn, target)
             checked_target = self.evaluator.check_target()
@@ -92,3 +89,9 @@ class EvaluatedRunner(InPlaceRunner):
             before, self.codex.log_dir / f'{name}.{iteration}', result.return_code,
         )
         return result, report
+
+    def _prepare_candidate(self, turn, target, work_dir):
+        for relative in (target, self.evaluator.test_script):
+            destination = turn / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(work_dir / relative, destination)

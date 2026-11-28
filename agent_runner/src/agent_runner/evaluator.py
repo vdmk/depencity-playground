@@ -119,14 +119,14 @@ class Evaluator:
             status = 'rejected' if agent_return_code == 0 else 'agent_failed'
             if agent_return_code == 0:
                 test_return_code = self.run_tests(log_path)
-                if test_return_code == 0:
-                    after_values = self.measure()
-                    Path(f'{log_path}.profile.json').write_text(
-                        json.dumps(after_values, indent=2) + '\n'
-                    )
-                    accepted = self.accepts(before, after_values)
-                if accepted:
-                    status = 'accepted'
+            if test_return_code == 0:
+                after_values = self.measure()
+                Path(f'{log_path}.profile.json').write_text(
+                    json.dumps(after_values, indent=2) + '\n'
+                )
+                accepted = self.accepts(before, after_values)
+            if accepted:
+                status = 'accepted'
             report = {
                 'target': str(self.target), 'metrics': self.metrics,
                 'before': {key: before.values[key] for key in self.metrics},

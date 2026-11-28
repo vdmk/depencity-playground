@@ -34,7 +34,8 @@ def _caller_extraction_failures(name, previous, caller, helpers):
     for helper in sorted(called, key=lambda scope: scope.path()):
         helper_count = profile(helper).graph__paths__expressions__count
         if (None in (before_count, after_count, helper_count)
-                or after_count + helper_count >= before_count or helper_count <= after_count):
+                or after_count + helper_count >= before_count
+                or helper_count <= after_count):
             yield (f'{name} -> {helper.path()}: source_before={before_count}, '
                    f'source_after={after_count}, helper_after={helper_count}')
 

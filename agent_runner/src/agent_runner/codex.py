@@ -37,7 +37,7 @@ class Codex:
         if not self.codex:
             raise FileNotFoundError('codex CLI was not found; add it to PATH')
 
-        log_path = self.log_dir / f'{iteration_name}'
+        log_path = self.log_dir / iteration_name
         stdout_log = Path(f'{log_path}.jsonl')
         stderr_log = Path(f'{log_path}.stderr.log')
         summary_path = Path(f'{log_path}.summary.json')
@@ -141,3 +141,5 @@ def _create_mcp_server_options(
             f'{server}.enabled_tools=' + json.dumps(enabled_tools),
         ])
     return options
+
+

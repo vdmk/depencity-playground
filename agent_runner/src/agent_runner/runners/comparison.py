@@ -11,6 +11,21 @@ from agent_runner.runners.evaluated import EvaluatedRunner
 VARIANTS = ('plain', 'depencity')
 
 
+def _prepare_iteration_checkpoint(runner, prefix):
+    checkpoint = Path(f'{prefix}.before.py')
+    if checkpoint.exists():
+        runner.evaluator.restore_target(checkpoint.read_bytes())
+        return
+    checkpoint.write_bytes(runner.evaluator.check_target().read_bytes())
+
+
+def _run_iteration(runner, variant, iteration):
+    prefix = runner.codex.log_dir / f'{variant}.{iteration}'
+    _prepare_iteration_checkpoint(runner, prefix)
+    result = runner.run_iteration(variant, iteration, runner.repo)
+    return result.return_code == 0
+
+
 def _restore_finished_iteration(runner, prefix):
     report_path = Path(f'{prefix}.evaluation.json')
     if not report_path.exists():
@@ -54,12 +69,6 @@ class ComparisonRunner(Runner):
                 continue
             if self.stopping:
                 break
-            checkpoint = Path(f'{prefix}.before.py')
-            if checkpoint.exists():
-                runner.evaluator.restore_target(checkpoint.read_bytes())
-            else:
-                checkpoint.write_bytes(runner.evaluator.check_target().read_bytes())
-            result = runner.run_iteration(variant, iteration, runner.repo)
-            if result.return_code:
+            if not _run_iteration(runner, variant, iteration):
                 return False
         return True

@@ -15,7 +15,7 @@ def acquire_file_semaphore(name: str, capacity: int) -> Iterator[None]:
     """Reserve one slot in a named semaphore shared by local processes."""
     if capacity < 1:
         raise ValueError('Semaphore capacity must be positive')
-    if not name or name in {'.', '..'} or '/' in name:
+    if name in {'', '.', '..'} or '/' in name:
         raise ValueError('Semaphore name must be a single path component')
     lock_dir = Path('/tmp') / f'{name}-{os.getuid()}'
     lock_dir.mkdir(mode=0o700, exist_ok=True)
