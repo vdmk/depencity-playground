@@ -47,7 +47,5 @@ def candidate_extraction_failures(workspace: Path):
     )
     for path in map(os.fsdecode, paths.split(b'\0')[:-1]):
         before = subprocess.check_output(['git', 'show', f'HEAD:{path}'], cwd=workspace)
-        yield from (
-            f'{path}: {failure}'
-            for failure in extraction_failures(before, (workspace / path).read_bytes())
-        )
+        for failure in extraction_failures(before, (workspace / path).read_bytes()):
+            yield f'{path}: {failure}'

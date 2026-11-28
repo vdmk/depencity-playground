@@ -67,9 +67,10 @@ class Runner(ABC):
         return self.task
 
     def run_iteration(self, name, iteration, work_dir):
-        click.echo(f'{name}.{iteration}: launching')
-        result = self.codex.run(f'{name}.{iteration}', work_dir, self.worker_prompt(name))
-        click.echo(f'{name}.{iteration}: finished with return code {result.return_code}')
+        run_name = f'{name}.{iteration}'
+        click.echo(f'{run_name}: launching')
+        result = self.codex.run(run_name, work_dir, self.worker_prompt(name))
+        click.echo(f'{run_name}: finished with return code {result.return_code}')
         if result.return_code:
             click.echo(f'{name}: stopped after nonzero exit')
         return result

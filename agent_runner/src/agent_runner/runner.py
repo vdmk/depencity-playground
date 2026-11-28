@@ -129,14 +129,15 @@ def _run_comparison(settings, log_root, resume):
 def _run_evaluated(settings, log_root, resume):
     """Run one evaluated variant in its own workspace."""
     repo = Path(settings['repo'])
-    directory = log_root / settings['variants'][0]
+    variant = settings['variants'][0]
+    directory = log_root / variant
     directory.mkdir(parents=True, exist_ok=True)
     codex = _create_codex(settings, directory)
     runner = EvaluatedRunner(
         codex, repo, settings['task'], settings['iterations'], Path(settings['target']),
         tuple(settings['metrics']), Path(settings['test_script']), workspace=directory / 'workspace',
         resume=resume,
-        reject_if_not_improved=settings['reject_if_not_improved'] in ('all', settings['variants'][0]),
+        reject_if_not_improved=settings['reject_if_not_improved'] in ('all', variant),
     )
     return runner.run()
 

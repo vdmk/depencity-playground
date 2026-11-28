@@ -47,6 +47,22 @@ class WorktreeRunner(Runner):
         if status == 'rejected':
             branch.discard_candidate()
 
+    def worker_prompt(self, name):
+        assigned = self.file_assignments.get(name)
+        assigned_files = set(assigned or ())
+        prompt = self.task
+        with self.attempt_lock:
+            previous = [record for record in self.attempts
+                        if record['status'] != 'accepted' and
+                        (record['worker'] == name or not assigned_files.isdisjoint(record['files']))]
+        if previous:
+            prompt += (' Choose an untried scope in your assignment before retrying a recorded attempt. '
+                       'If all scopes have been tried, use the recorded reasons to choose a different approach. '
+                       'Prior attempts: ' + json.dumps(previous))
+        if assigned:
+            prompt += f' Refactor only these source files, in order: {", ".join(assigned)}.'
+        return prompt
+
     def commit_candidate(self, name, iteration, branch, summary):
         return self._candidate_rejection(name, iteration, branch) or (
             ('accepted', '') if branch.commit(summary) else ('no_change', '')
@@ -88,18 +104,3 @@ class WorktreeRunner(Runner):
             Fraction(totals['missing_lines'], totals['num_statements'] or 1),
             Fraction(totals['missing_branches'], totals['num_branches'] or 1),
         )
-
-    def worker_prompt(self, name):
-        assigned = self.file_assignments.get(name)
-        prompt = self.task
-        with self.attempt_lock:
-            previous = [record for record in self.attempts
-                        if record['status'] != 'accepted' and
-                        (record['worker'] == name or set(record['files']).intersection(assigned or ()))]
-        if previous:
-            prompt += (' Choose an untried scope in your assignment before retrying a recorded attempt. '
-                       'If all scopes have been tried, use the recorded reasons to choose a different approach. '
-                       'Prior attempts: ' + json.dumps(previous))
-        if assigned:
-            prompt += f' Refactor only these source files, in order: {", ".join(assigned)}.'
-        return prompt

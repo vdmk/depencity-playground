@@ -54,10 +54,11 @@ def _resolve_source_root(settings: dict, data: dict, repo: Path) -> None:
 
 def _read_manifest(path: Path) -> dict:
     """Read a TOML manifest or the settings saved in run metadata."""
+    contents = path.read_text()
     if path.name == 'metadata.json':
-        data = json.loads(path.read_text())['settings']
+        data = json.loads(contents)['settings']
     else:
-        data = tomllib.loads(path.read_text())
+        data = tomllib.loads(contents)
     unknown = data.keys() - {'name', 'mode', 'repo', 'log_root', 'task', 'task_file', 'build_root', 'dockerfile', 'branch_mode', 'source_root', 'variants', *TABLES}
     if unknown:
         raise click.UsageError(f'unknown manifest keys: {", ".join(sorted(unknown))}')
@@ -146,7 +147,9 @@ def _apply_table_values(settings: dict, table: str, fields: tuple, values: dict,
 def _validate_agent_settings(settings: dict) -> None:
     """Validate generic limits and options that apply to every runner mode."""
     for key, limit in (('iterations', 1000), ('workers', 100)):
-        if key in settings and (type(settings[key]) is not int or not 1 <= settings[key] <= limit):
+        if key not in settings:
+            continue
+        if type(settings[key]) is not int or not 1 <= settings[key] <= limit:
             raise click.UsageError(f'agent.{key} must be an integer between 1 and {limit}')
     if 'branch_mode' in settings and settings['branch_mode'] not in ('fresh', 'incremental'):
         raise click.UsageError('branch_mode must be fresh or incremental')
@@ -178,11 +181,16 @@ def _resolve_build_paths(settings: dict, path: Path) -> None:
     repo = Path(settings['repo'])
     if not repo.is_dir():
         raise click.UsageError(f'repo is not a directory: {repo}')
+    settings['dockerfile'] = _resolve_dockerfile(settings)
+
+
+def _resolve_dockerfile(settings: dict) -> str:
+    """Resolve and validate the Dockerfile within its build directory."""
     build_root = Path(settings['build_root'])
     dockerfile = (build_root / settings['dockerfile']).resolve()
     if not dockerfile.is_relative_to(build_root) or not dockerfile.is_file():
         raise click.UsageError('dockerfile must be an existing file inside build_root')
-    settings['dockerfile'] = str(dockerfile.relative_to(build_root))
+    return str(dockerfile.relative_to(build_root))
 
 
 def _resolve_evaluation_paths(settings: dict, repo: Path) -> None:

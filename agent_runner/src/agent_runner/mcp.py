@@ -72,12 +72,11 @@ async def docker(
     path: str,
     command: str | None = None,
 ) -> str:
-    config = ctx.lifespan_context
     return await asyncio.to_thread(
         _docker,
         path,
         command=command,
-        **config,
+        **ctx.lifespan_context,
     )
 
 
@@ -140,7 +139,7 @@ def _run_docker(
 
 
 def _inside(root: Path, value: str | Path) -> Path:
-    path = (root / Path(value)).resolve()
+    path = (root / value).resolve()
     if not path.is_relative_to(root):
         raise ValueError(f'path must be inside workspace: {root}')
     return path
