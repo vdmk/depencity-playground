@@ -30,7 +30,7 @@ Do not:
 - Lower the expression-path count by duplicating an existing operation across branches.
 - Replace binary arithmetic expressions with conditionals.
 - Combine nested `with` blocks into a single `with` statement.
-- Replace direct returns with a temporary result variable solely to create a single return point.
+- Replace a direct return with a temporary variable used only by a later return.
 - Replace a direct validation guard with `try`/`except` solely to reuse a computed value or reduce a complexity metric.
 - Replace explicit comparisons with zero with implicit truthiness checks. Keep comparisons such as `result.return_code != 0` and `result.return_code == 0`.
 - Inline calls that perform work or have side effects into conditions. Keep simple, side-effect-free getters inline when readable. For example, assign `result = self.run_iteration(name, iteration, self.repo)` before checking `if result.return_code != 0:`.
