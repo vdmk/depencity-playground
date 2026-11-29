@@ -116,6 +116,9 @@ class WorktreeRunner(Runner):
             self.codex.build_root / self.codex.dockerfile, command,
         ))
         log = self.codex.log_dir / f'{label}.coverage.log'
+        return self._coverage_result(result, log, label)
+
+    def _coverage_result(self, result, log, label):
         log.write_text(result['output'])
         if result['returncode']:
             raise click.ClickException(f'{label}: coverage check failed; see {log}')

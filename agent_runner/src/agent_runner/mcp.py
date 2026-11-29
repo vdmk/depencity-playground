@@ -116,20 +116,36 @@ def _run_docker_check(
     image: str,
 ) -> subprocess.CompletedProcess[str]:
     target = _inside(workspace_root, path)
-    executable = shutil.which('docker') or str(Path.home() / '.docker' / 'bin' / 'docker')
-    if not Path(executable).exists():
-        raise RuntimeError('Docker executable not found on PATH or in ~/.docker/bin')
-
+    executable = _docker_executable()
     with acquire_file_semaphore('depencity-docker-checks', MAX_CONCURRENT_DOCKER_CHECKS):
-        build_args = docker_build_command(build_root, dockerfile, image, executable)
-        build = _run_docker(build_args, build_root, 'Docker image build')
-        if build.returncode != 0:
-            raise RuntimeError(f'Docker image build failed: {build.stdout.strip()}')
+        _build_docker_image(build_root, dockerfile, image, executable)
         return _run_docker(
             docker_command(target, workspace_root, image, command, executable),
             workspace_root,
             'Docker test',
         )
+
+
+def _docker_executable() -> str:
+    executable = shutil.which('docker') or str(Path.home() / '.docker' / 'bin' / 'docker')
+    if not Path(executable).exists():
+        raise RuntimeError('Docker executable not found on PATH or in ~/.docker/bin')
+    return executable
+
+
+def _build_docker_image(
+    build_root: Path,
+    dockerfile: Path,
+    image: str,
+    executable: str,
+) -> None:
+    build = _run_docker(
+        docker_build_command(build_root, dockerfile, image, executable),
+        build_root,
+        'Docker image build',
+    )
+    if build.returncode != 0:
+        raise RuntimeError(f'Docker image build failed: {build.stdout.strip()}')
 
 
 def _run_docker(

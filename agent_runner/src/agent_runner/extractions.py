@@ -12,7 +12,9 @@ def candidate_extraction_failures(workspace: Path):
         ['git', 'diff', '--no-renames', '--name-only', '-z', '--diff-filter=M',
          'HEAD', '--', '*.py'], cwd=workspace,
     )
-    for path in os.fsdecode(paths).split('\0')[:-1]:
+    for path in os.fsdecode(paths).split('\0'):
+        if not path:
+            continue
         before = subprocess.check_output(['git', 'show', f'HEAD:{path}'], cwd=workspace)
         for failure in extraction_failures(before, (workspace / path).read_bytes()):
             yield f'{path}: {failure}'

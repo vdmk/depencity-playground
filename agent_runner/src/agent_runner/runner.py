@@ -47,8 +47,9 @@ def run(manifest: Path, resume: bool, workers: int | None, iterations: int | Non
     log_root = _resolve_log_root(settings, base, resume, mode)
     _write_metadata(settings, log_root, resume)
     click.echo(f'Run: {log_root}')
-    if not _run_configured(settings, log_root, resume, mode):
-        raise click.exceptions.Exit(1)
+    if _run_configured(settings, log_root, resume, mode):
+        return
+    raise click.exceptions.Exit(1)
 
 
 def _resolve_log_root(settings, base, resume, mode):

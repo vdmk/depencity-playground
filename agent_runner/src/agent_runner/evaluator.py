@@ -53,8 +53,9 @@ def _check_workspace_path(root, relative, path):
 
 
 def _check_regular_file(path):
-    if path.exists() and not path.is_file():
-        raise OSError(f'workspace file must be regular: {path}')
+    if not path.exists() or path.is_file():
+        return
+    raise OSError(f'workspace file must be regular: {path}')
 
 
 @dataclass

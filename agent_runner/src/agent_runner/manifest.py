@@ -112,9 +112,9 @@ def _validate_mode_options(data: dict, mode: str) -> None:
 def _configure_evaluated(settings: dict, data: dict) -> None:
     """Validate and install evaluated-mode variants."""
     variants = data.get('variants', ['depencity'])
-    if (not isinstance(variants, list) or not variants
-            or any(variant not in ('depencity', 'plain') for variant in variants)
-            or len(set(variants)) != len(variants)):
+    if not (isinstance(variants, list) and variants
+            and all(variant in ('depencity', 'plain') for variant in variants)
+            and len(set(variants)) == len(variants)):
         raise click.UsageError('variants must be a nonempty array of unique depencity or plain names')
     settings['variants'] = variants
 
