@@ -44,12 +44,12 @@ def main(
 
 def _resolve_dockerfile(build_root: Path, dockerfile: Path) -> Path:
     try:
-        dockerfile = _inside(build_root, dockerfile)
+        resolved = _inside(build_root, dockerfile)
     except ValueError as error:
         raise click.ClickException(str(error)) from error
-    if not dockerfile.is_file():
-        raise click.ClickException(f'Dockerfile does not exist: {dockerfile}')
-    return dockerfile
+    if resolved.is_file():
+        return resolved
+    raise click.ClickException(f'Dockerfile does not exist: {resolved}')
 
 
 def create_server(
@@ -157,9 +157,13 @@ def _run_docker(
         result = run_docker(command_args, workspace)
     except OSError as error:
         raise RuntimeError(f'{operation} could not start: {error}') from error
+    _raise_if_docker_daemon_unavailable(result)
+    return result
+
+
+def _raise_if_docker_daemon_unavailable(result: subprocess.CompletedProcess[str]) -> None:
     if result.returncode != 0 and docker_daemon_unavailable(result.stdout):
         raise RuntimeError(f'Docker daemon is unavailable: {result.stdout.strip()}')
-    return result
 
 
 def _inside(root: Path, value: str | Path) -> Path:

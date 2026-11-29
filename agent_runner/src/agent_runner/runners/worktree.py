@@ -119,10 +119,14 @@ class WorktreeRunner(Runner):
         return self._coverage_result(result, log, label)
 
     def _coverage_result(self, result, log, label):
-        log.write_text(result['output'])
-        if result['returncode']:
+        output = result['output']
+        log.write_text(output)
+        if result['returncode'] != 0:
             raise click.ClickException(f'{label}: coverage check failed; see {log}')
-        totals = json.loads(result['output'].splitlines()[-1])['totals']
+        return self._coverage_fractions(output)
+
+    def _coverage_fractions(self, output):
+        totals = json.loads(output.splitlines()[-1])['totals']
         return (
             Fraction(totals['missing_lines'], totals['num_statements'] or 1),
             Fraction(totals['missing_branches'], totals['num_branches'] or 1),

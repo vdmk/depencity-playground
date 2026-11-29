@@ -17,7 +17,7 @@ def acquire_file_semaphore(name: str, capacity: int) -> Iterator[None]:
         raise ValueError('Semaphore capacity must be positive')
     if name in {'', '.', '..'} or '/' in name:
         raise ValueError('Semaphore name must be a single path component')
-    lock_dir = Path('/tmp') / f'{name}-{os.getuid()}'
+    lock_dir = Path(f'/tmp/{name}-{os.getuid()}')
     lock_dir.mkdir(mode=0o700, exist_ok=True)
     # Keep the lock files in place so all callers lock the same inodes.
     while True:

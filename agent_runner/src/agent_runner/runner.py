@@ -158,10 +158,10 @@ def _run_workspaces(settings, log_root):
     source_files = []
     for directory, subdirs, files in (repo / source_root).walk():
         subdirs[:] = [name for name in subdirs if not name.startswith('.') and name not in ('out', 'tests')]
-        source_files.extend(
-            (directory / name).relative_to(repo).as_posix()
-            for name in files if name != '__init__.py' and name.endswith('.py') and not name.startswith(('.', 'test_'))
-        )
+        for name in files:
+            if name == '__init__.py' or not name.endswith('.py') or name.startswith(('.', 'test_')):
+                continue
+            source_files.append((directory / name).relative_to(repo).as_posix())
     runner = runner_class(
         codex, repo, settings['workers'], task, settings['iterations'],
         log_root.name, sorted(source_files), settings.get('require_unchanged_coverage', False),

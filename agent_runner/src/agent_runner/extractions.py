@@ -21,14 +21,14 @@ def candidate_extraction_failures(workspace: Path):
 
 
 def extraction_failures(before, after):
-    def functions(source):
-        return {
-            scope.path(): scope for scope in build(source).walk_scopes()
-            if scope.kind == ScopeKind.FUNCTION
-        }
-
-    previous = functions(before)
-    current = functions(after)
+    previous = {
+        scope.path(): scope for scope in build(before).walk_scopes()
+        if scope.kind == ScopeKind.FUNCTION
+    }
+    current = {
+        scope.path(): scope for scope in build(after).walk_scopes()
+        if scope.kind == ScopeKind.FUNCTION
+    }
     helpers = {current[name] for name in current.keys() - previous.keys()}
     for name in sorted(previous.keys() & current.keys()):
         yield from _caller_extraction_failures(name, previous[name], current[name], helpers)
@@ -41,8 +41,6 @@ def _caller_extraction_failures(name, previous, caller, helpers):
             continue
         called.update(node.collect_call_targets()[0])
     called.intersection_update(helpers)
-    if not called:
-        return
     before_count = profile(previous).graph__paths__expressions__count
     after_count = profile(caller).graph__paths__expressions__count
     for helper in sorted(called, key=lambda scope: scope.path()):

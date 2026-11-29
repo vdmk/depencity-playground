@@ -58,10 +58,8 @@ def _resolve_source_root(settings: dict, data: dict, repo: Path) -> None:
 def _read_manifest(path: Path) -> dict:
     """Read a TOML manifest or the settings saved in run metadata."""
     contents = path.read_text()
-    if path.name == 'metadata.json':
-        data = json.loads(contents)['settings']
-    else:
-        data = tomllib.loads(contents)
+    data = (json.loads(contents)['settings'] if path.name == 'metadata.json'
+            else tomllib.loads(contents))
     unknown = data.keys() - {'name', 'mode', 'repo', 'log_root', 'task', 'task_file', 'build_root', 'dockerfile', 'branch_mode', 'source_root', 'variants', *TABLES}
     if unknown:
         raise click.UsageError(f'unknown manifest keys: {", ".join(sorted(unknown))}')
@@ -147,10 +145,10 @@ def _apply_table_values(settings: dict, table: str, fields: tuple, values: dict,
 
 def _apply_table_value(settings: dict, key: str, value, mode: str) -> None:
     """Validate and apply one manifest table value."""
-    if mode == 'workspaces' and key in ('target', 'test_script'):
-        raise click.UsageError(f'evaluation.{key} requires evaluated mode')
-    if (key in ('workers', 'require_unchanged_coverage', 'enforce_extraction_path_limits')
-            and mode != 'workspaces'):
+    if mode == 'workspaces':
+        if key in ('target', 'test_script'):
+            raise click.UsageError(f'evaluation.{key} requires evaluated mode')
+    elif key in ('workers', 'require_unchanged_coverage', 'enforce_extraction_path_limits'):
         raise click.UsageError(f'agent.{key} requires workspaces mode')
     if (key in ('require_unchanged_coverage', 'enforce_extraction_path_limits')
             and not isinstance(value, bool)):
@@ -178,7 +176,7 @@ def _read_task_file(settings: dict, data: dict, path: Path) -> None:
     if 'task' in data:
         raise click.UsageError('use task or task_file, not both')
     task_file = data['task_file']
-    if not isinstance(task_file, str) or not task_file.strip():
+    if not (isinstance(task_file, str) and task_file.strip()):
         raise click.UsageError('task_file must be a nonempty string')
     settings['task'] = (path.parent / task_file).read_text()
     if not settings['task'].strip():
@@ -202,9 +200,9 @@ def _resolve_dockerfile(settings: dict) -> str:
     """Resolve and validate the Dockerfile within its build directory."""
     build_root = Path(settings['build_root'])
     dockerfile = (build_root / settings['dockerfile']).resolve()
-    if not dockerfile.is_relative_to(build_root) or not dockerfile.is_file():
-        raise click.UsageError('dockerfile must be an existing file inside build_root')
-    return str(dockerfile.relative_to(build_root))
+    if dockerfile.is_relative_to(build_root) and dockerfile.is_file():
+        return str(dockerfile.relative_to(build_root))
+    raise click.UsageError('dockerfile must be an existing file inside build_root')
 
 
 def _resolve_evaluation_paths(settings: dict, repo: Path) -> None:
