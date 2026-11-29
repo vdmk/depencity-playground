@@ -47,3 +47,7 @@ iterations = 5
 require_unchanged_coverage = true
 # Require fewer combined expression paths after extraction, with more in the helper than in the caller.
 enforce_extraction_path_limits = true
+
+[evaluation]
+reject_if_not_improved = "all"
+metrics = ["graph.paths.expressions.count"]

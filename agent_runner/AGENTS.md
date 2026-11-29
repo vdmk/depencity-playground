@@ -5,6 +5,8 @@ below are relative to the workspace root.
 
 Agent Runner requires 100% branch coverage.
 
+Do not introduce a standalone `*` separator in function or method signatures.
+
 ## Complexity-driven refactoring
 
 Use the local complexity MCP as the primary workspace and measurement boundary

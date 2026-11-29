@@ -7,8 +7,9 @@ from threading import Lock
 
 import click
 
+from agent_runner.evaluator import measure_root, metrics_improved
 from agent_runner.extractions import candidate_extraction_failures
-from agent_runner.git import Git
+from agent_runner.git import Git, run_git
 from agent_runner.mcp import _docker
 from agent_runner.runners.base import Runner
 
@@ -17,11 +18,14 @@ class WorktreeRunner(Runner):
     """Give each worktree worker its own file assignment."""
 
     def __init__(self, codex, repo, count, task, iterations, run_id, source_files=(), require_unchanged_coverage=False,
-                 enforce_extraction_path_limits=False):
+                 enforce_extraction_path_limits=False, source_root='.', improvement_metrics=()):
         super().__init__(codex, repo, count, task, iterations)
         self.git = Git(repo, run_id)
         self.require_unchanged_coverage = require_unchanged_coverage
         self.enforce_extraction_path_limits = enforce_extraction_path_limits
+        self.source_root = source_root
+        self.improvement_metrics = improvement_metrics
+        self.before_metrics = {}
         self.attempts = []
         self.attempt_lock = Lock()
         self.baseline_coverage = None
@@ -34,6 +38,11 @@ class WorktreeRunner(Runner):
         if self.require_unchanged_coverage:
             self.baseline_coverage = self.measure_coverage(self.repo, 'baseline')
         return super().run()
+
+    def run_iteration(self, name, iteration, work_dir):
+        if self.improvement_metrics:
+            self.before_metrics[name] = measure_root(work_dir, work_dir / self.source_root)
+        return super().run_iteration(name, iteration, work_dir)
 
     def finish_attempt(self, name, iteration, branch, result):
         status, reason = self.commit_candidate(name, iteration, branch, result.short_summary)
@@ -69,6 +78,17 @@ class WorktreeRunner(Runner):
         )
 
     def _candidate_rejection(self, name, iteration, branch):
+        if self.improvement_metrics:
+            workspace = branch.work_dir
+            before = self.before_metrics.pop(name)
+            if not run_git(workspace, 'status', '--porcelain'):
+                return 'no_change', ''
+            after = measure_root(workspace, workspace / self.source_root)
+            if not metrics_improved(self.improvement_metrics, before, after):
+                values = ', '.join(f'{key}: {before[key]} -> {after[key]}' for key in self.improvement_metrics)
+                reason = f'Metrics did not improve ({values}).'
+                click.echo(f'{name}.{iteration}: rejected candidate: {reason}')
+                return 'rejected', reason
         if self.enforce_extraction_path_limits:
             failures = list(candidate_extraction_failures(branch.work_dir))
             for failure in failures:

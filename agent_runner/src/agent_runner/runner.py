@@ -163,6 +163,8 @@ def _run_workspaces(settings, log_root):
         codex, repo, settings['workers'], task, settings['iterations'],
         log_root.name, sorted(source_files), settings.get('require_unchanged_coverage', False),
         settings.get('enforce_extraction_path_limits', False),
+        source_root=source_root,
+        improvement_metrics=settings.get('metrics', ()) if settings.get('reject_if_not_improved') else (),
     )
     return runner.run()
 

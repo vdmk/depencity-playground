@@ -32,6 +32,8 @@ INPUTS = FIXTURES / 'runner/input'
     ({'mode': '"workspaces"', 'branch_mode': '"other"'}, '', 'branch_mode must be fresh or incremental'),
     ({'agent': '1'}, '', 'agent is not supported in in-place mode'),
     ({}, '[evaluation]\ntarget = "target.py"', 'evaluation is not supported in in-place mode'),
+    ({'mode': '"workspaces"'}, '[evaluation]\ntarget = "target.py"',
+     'evaluation.target requires evaluated mode'),
     ({}, '[agent]\nunknown = 1', 'unknown agent keys: unknown'),
     ({}, '[agent]\nworkers = 1', 'agent.workers requires workspaces mode'),
     ({}, '[agent]\nrequire_unchanged_coverage = true', 'agent.require_unchanged_coverage requires workspaces mode'),

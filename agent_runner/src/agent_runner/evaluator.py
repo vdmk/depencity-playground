@@ -11,6 +11,25 @@ from pathlib import Path
 from agent_runner.mcp import _docker
 
 
+def measure_root(repo, target):
+    executable = shutil.which('depencity')
+    result = subprocess.run(
+        [executable, 'profile', '--format', 'json', '--depth', '0', str(target)],
+        cwd=repo, capture_output=True, text=True, check=True,
+    )
+    for scope in json.loads(result.stdout)['scopes']:
+        if scope['id'] == '__root__':
+            return scope['profile']
+    raise ValueError(f'no root profile for {target}')
+
+
+def metrics_improved(metrics, before, after):
+    return (
+        all(after[key] <= before[key] for key in metrics)
+        and any(after[key] < before[key] for key in metrics)
+    )
+
+
 def checked_workspace_path(root, relative):
     """Reject symlinks and non-regular files before host-side file access."""
     root = Path(root).absolute()
@@ -60,15 +79,7 @@ class Evaluator:
 
     def measure(self):
         self.check_target()
-        executable = shutil.which('depencity')
-        result = subprocess.run(
-            [executable, 'profile', '--format', 'json', '--depth', '0', str(self.target)],
-            cwd=self.repo, capture_output=True, text=True, check=True,
-        )
-        for scope in json.loads(result.stdout)['scopes']:
-            if scope['id'] == '__root__':
-                return scope['profile']
-        raise ValueError(f'no root profile for {self.target}')
+        return measure_root(self.repo, self.target)
 
     def snapshot(self):
         return Snapshot(self.check_target().read_bytes(), self.measure())
@@ -94,10 +105,7 @@ class Evaluator:
     def accepts(self, before, after_values):
         if not self.reject_if_not_improved:
             return True
-        return (
-            all(after_values[key] <= before.values[key] for key in self.metrics)
-            and any(after_values[key] < before.values[key] for key in self.metrics)
-        )
+        return metrics_improved(self.metrics, before.values, after_values)
 
     def evaluate(self, before, log_path, agent_return_code):
         accepted = False

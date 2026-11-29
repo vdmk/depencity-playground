@@ -1,0 +1,14 @@
+mode = "workspaces"
+branch_mode = "incremental"
+repo = "repo"
+source_root = "src"
+log_root = "logs"
+build_root = "repo"
+dockerfile = "Dockerfile"
+
+[agent]
+workers = 1
+iterations = 4
+
+[evaluation]
+reject_if_not_improved = "all"

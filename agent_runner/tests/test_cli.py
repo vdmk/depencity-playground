@@ -336,3 +336,56 @@ def test_evaluated_run(name, variant, candidate, test_code, metric_after, tmp_pa
         path.relative_to(logs).as_posix(): path.read_text().replace(str(tmp_path), '<tmp>')
         for path in (log_dir / variant).rglob('*') if path.is_file()
     } == expected_artifacts
+
+
+def test_worktree_metric_gate(monkeypatch, tmp_path, fake_which):
+    case = FIXTURES / 'runner/worktree_metric_gate'
+    manifest = tmp_path / 'run.toml'
+    manifest.write_bytes((case / 'run.toml').read_bytes())
+    repo = tmp_path / 'repo'
+    (repo / 'src').mkdir(parents=True)
+    (repo / 'Dockerfile').write_text('FROM scratch\n')
+    (repo / 'src' / 'target.py').write_text('answer = 42\n')
+
+    def git(*args, cwd=repo):
+        return subprocess.check_output(['git', *args], cwd=cwd, text=True).strip()
+
+    git('init', '-b', 'main')
+    git('config', 'user.name', 'Runner Test')
+    git('config', 'user.email', 'runner@example.test')
+    git('add', '.')
+    git('commit', '-m', 'Baseline')
+    real_run = subprocess.run
+    profile_counts = iter((10, 12, 10, 8, 8, 8, 8))
+
+    def run_command(args, **kwargs):
+        if args[0] == str(FIXTURES / 'bin/depencity'):
+            assert args[1:6] == ['profile', '--format', 'json', '--depth', '0']
+            assert Path(args[6]) == kwargs['cwd'] / 'src'
+            response = {'scopes': [{'id': '__root__', 'profile': {
+                'graph.paths.expressions.count': next(profile_counts),
+            }}]}
+            return subprocess.CompletedProcess(args, 0, json.dumps(response))
+        return real_run(args, **kwargs)
+
+    def edit(_codex, name, workspace, _task):
+        target = workspace / 'src' / 'target.py'
+        iteration = int(name.rsplit('.', 1)[1])
+        assert target.read_text() == ('answer = 42\n' if iteration <= 2 else 'answer = 2\n')
+        if iteration != 4:
+            target.write_text(f'answer = {iteration}\n')
+        return CodexResult(0, f'Refactor iteration {iteration}')
+
+    monkeypatch.setattr(subprocess, 'run', run_command)
+    monkeypatch.setattr(runner.Codex, 'run', edit)
+    result = CliRunner().invoke(runner.main, ['run', str(manifest)], catch_exceptions=False)
+    assert result.exit_code == 0, result.output
+    [run_dir] = (tmp_path / 'logs').iterdir()
+    attempts = [json.loads(line) for line in (run_dir / 'attempts.jsonl').read_text().splitlines()]
+    assert [attempt['status'] for attempt in attempts] == ['rejected', 'accepted', 'rejected', 'no_change']
+    assert '10 -> 12' in attempts[0]['reason']
+    assert '8 -> 8' in attempts[2]['reason']
+    tip = f'codex-batch/{run_dir.name}/agent-01/iteration-1'
+    assert git('log', '--format=%s', f'main..{tip}') == 'auto-refactor: Refactor iteration 2'
+    assert git('show', f'{tip}:src/target.py') == 'answer = 2'
+    assert list(profile_counts) == []

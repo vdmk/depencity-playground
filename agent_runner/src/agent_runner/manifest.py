@@ -34,6 +34,8 @@ def load_manifest(path: Path) -> dict:
     _resolve_source_root(settings, data, repo)
     if settings['mode'] == 'evaluated':
         _resolve_evaluation_paths(settings, repo)
+    if 'metrics' in settings:
+        _validate_metric_policy(settings)
     return settings
 
 
@@ -93,6 +95,9 @@ def _configure_mode(settings: dict, data: dict) -> set[str]:
         settings.update(metrics=['graph.paths.expressions.count'], reject_if_not_improved=False)
     elif mode == 'workspaces':
         _configure_workspaces(settings, data)
+        if 'evaluation' in data:
+            allowed.add('evaluation')
+            settings.update(metrics=['graph.paths.expressions.count'], reject_if_not_improved=False)
     if 'branch_mode' in data and mode != 'workspaces':
         raise click.UsageError('branch_mode requires workspaces mode')
     return allowed
@@ -137,6 +142,8 @@ def _apply_table_values(settings: dict, table: str, fields: tuple, values: dict,
     if unknown:
         raise click.UsageError(f'unknown {table} keys: {", ".join(sorted(unknown))}')
     for key, value in values.items():
+        if mode == 'workspaces' and key in ('target', 'test_script'):
+            raise click.UsageError(f'evaluation.{key} requires evaluated mode')
         if (key in ('workers', 'require_unchanged_coverage', 'enforce_extraction_path_limits')
                 and mode != 'workspaces'):
             raise click.UsageError(f'agent.{key} requires workspaces mode')
@@ -209,6 +216,9 @@ def _resolve_evaluation_paths(settings: dict, repo: Path) -> None:
             raise click.UsageError(f'evaluation.{key} is not a file: {source}')
     if settings['target'] == settings['test_script']:
         raise click.UsageError('evaluation.target and test_script must be different files')
+
+
+def _validate_metric_policy(settings: dict) -> None:
     metrics = settings['metrics']
     if not isinstance(metrics, list) or not metrics:
         raise click.UsageError('evaluation.metrics must be a nonempty array of unique metric names')
