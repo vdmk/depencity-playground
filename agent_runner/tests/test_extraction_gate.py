@@ -19,16 +19,21 @@ LOOP = """    for task in tasks:
 """
 BEFORE = "def run(tasks):\n" + LOOP
 EXTRACT_LOOP = "def run(tasks):\n    return process(tasks)\n\ndef process(tasks):\n"
+SIMPLIFIED_LOOP = """    for task in tasks:
+        if task.ready() and not task.execute():
+            return False
+    return True
+"""
 UNCHANGED_CALLER = "\ndef main(tasks):\n    return run(tasks)\n"
 
 
 @pytest.mark.parametrize(('candidate', 'rejected_helper'), [
+    pytest.param(EXTRACT_LOOP + SIMPLIFIED_LOOP, None, id='both-limits-pass'),
     pytest.param(
-        EXTRACT_LOOP + """    for task in tasks:
-        if task.ready() and not task.execute():
-            return False
-    return True
-""", None, id='both-limits-pass'),
+        EXTRACT_LOOP.replace('process(tasks)', 'process(prepare(tasks))', 1)
+        + SIMPLIFIED_LOOP
+        + '\ndef prepare(tasks):\n    return tasks\n',
+        'prepare', id='first-helper-fails-last-helper-passes'),
     pytest.param(
         EXTRACT_LOOP + LOOP, 'process', id='combined-paths-do-not-decrease'),
     pytest.param(

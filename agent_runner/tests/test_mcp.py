@@ -120,6 +120,8 @@ async def test_mcp_reports_missing_docker_executable(tmp_path, monkeypatch, fake
     fake_which.side_effect = None
     fake_which.return_value = None
     monkeypatch.setattr(mcp.Path, 'home', lambda: tmp_path)
+    acquire_semaphore = Mock()
+    monkeypatch.setattr(mcp, 'acquire_file_semaphore', acquire_semaphore)
     run = Mock()
     monkeypatch.setattr(subprocess, 'run', run)
     server = mcp.create_server(case, case, case / 'Dockerfile')
@@ -129,4 +131,5 @@ async def test_mcp_reports_missing_docker_executable(tmp_path, monkeypatch, fake
 
     assert result.is_error
     assert result.content[0].text.endswith('Docker executable not found on PATH or in ~/.docker/bin')
+    acquire_semaphore.assert_not_called()
     run.assert_not_called()
