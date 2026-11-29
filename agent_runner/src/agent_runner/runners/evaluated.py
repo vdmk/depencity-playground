@@ -34,8 +34,9 @@ class EvaluatedRunner(InPlaceRunner):
     def run_worker(self, name):
         for iteration in range(1, self.iterations + 1):
             prefix = self.codex.log_dir / f'{name}.{iteration}'
-            report_path = Path(f'{prefix}.evaluation.json')
-            if self._restore_completed_iteration(prefix, report_path):
+            if self._restore_completed_iteration(
+                prefix, Path(f'{prefix}.evaluation.json'),
+            ):
                 continue
             if self.stopping:
                 break

@@ -22,23 +22,28 @@ def _prepare_iteration_checkpoint(runner, prefix):
 def _run_iteration(runner, variant, iteration):
     prefix = runner.codex.log_dir / f'{variant}.{iteration}'
     _prepare_iteration_checkpoint(runner, prefix)
-    result = runner.run_iteration(variant, iteration, runner.repo)
-    return result.return_code == 0
+    return runner.run_iteration(variant, iteration, runner.repo).return_code == 0
 
 
 def _restore_finished_iteration(runner, prefix):
     report_path = Path(f'{prefix}.evaluation.json')
     if not report_path.exists():
         return False
+    suffix = _finished_iteration_suffix(report_path)
+    if suffix is None:
+        return False
+    runner.evaluator.restore_target(Path(f'{prefix}.{suffix}.py').read_bytes())
+    return True
+
+
+def _finished_iteration_suffix(report_path):
     try:
         report = json.loads(report_path.read_text())
     except json.JSONDecodeError:
-        report = {}
+        report = {'status': None}
     if report.get('status') not in ('accepted', 'rejected'):
-        return False
-    suffix = 'candidate' if report['accepted'] else 'before'
-    runner.evaluator.restore_target(Path(f'{prefix}.{suffix}.py').read_bytes())
-    return True
+        return None
+    return 'candidate' if report['accepted'] else 'before'
 
 
 class ComparisonRunner(Runner):

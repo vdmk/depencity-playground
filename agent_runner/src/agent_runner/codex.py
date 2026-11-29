@@ -42,9 +42,10 @@ class Codex:
         stderr_log = Path(f'{log_path}.stderr.log')
         summary_path = Path(f'{log_path}.summary.json')
         result, summary = self._run_codex(work_dir, stdout_log, stderr_log, summary_path, task)
-        if result.returncode != 0:
-            return CodexResult(result.returncode, '')
-        return CodexResult(result.returncode, summary['short_summary'].strip(), summary['report'])
+        succeeded = result.returncode == 0
+        short_summary = summary['short_summary'].strip() if succeeded else ''
+        report = summary['report'] if succeeded else ''
+        return CodexResult(result.returncode, short_summary, report)
 
     def _run_codex(self, work_dir: Path, stdout_log: Path, stderr_log: Path,
                    summary_path: Path, task: str):
@@ -116,8 +117,6 @@ def _filesystem_config(work_dir: Path, source_root: str, codex: str,
     rules = ', '.join(f'{json.dumps(path)} = {json.dumps(access)}'
                       for path, access in filesystem.items())
     return f'permissions.project.filesystem={{ {rules} }}'
-
-
 def _create_mcp_server_options(
     name: str,
     arguments: list[str],

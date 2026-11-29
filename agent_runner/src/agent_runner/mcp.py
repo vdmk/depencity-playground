@@ -120,8 +120,11 @@ def _run_docker_check(
         build = _run_docker(build_args, build_root, 'Docker image build')
         if build.returncode != 0:
             raise RuntimeError(f'Docker image build failed: {build.stdout.strip()}')
-        command_args = docker_command(target, workspace_root, image, command, executable)
-        return _run_docker(command_args, workspace_root, 'Docker test')
+        return _run_docker(
+            docker_command(target, workspace_root, image, command, executable),
+            workspace_root,
+            'Docker test',
+        )
 
 
 def _run_docker(

@@ -23,10 +23,11 @@ class Branch:
         run_git(self.work_dir, 'clean', '-fdx', '--', '.')
 
     def commit(self, message: str):
-        if not run_git(self.work_dir, 'status', '--porcelain'):
+        status = run_git(self.work_dir, 'status', '--porcelain')
+        if not status:
             return False
         run_git(self.work_dir, 'add', '--all')
-        message = 'auto-refactor: ' + message.split('\n', 1)[0]
+        message = 'auto-refactor: ' + message.partition('\n')[0]
         run_git(self.work_dir, 'commit', '-m', message)
         click.echo(f'Committed changes: {message}')
         return True

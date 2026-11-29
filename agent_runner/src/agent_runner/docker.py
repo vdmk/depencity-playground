@@ -8,6 +8,7 @@ from pathlib import Path
 
 
 DEFAULT_BUILD_IMAGE = 'depencity-test:local'
+DAEMON_ERROR_MESSAGES = ('docker.sock', 'docker daemon', 'permission denied')
 
 
 def docker_command(
@@ -72,5 +73,5 @@ def docker_daemon_unavailable(output: str) -> bool:
     output = output.lower()
     return any(
         message in output
-        for message in ('docker.sock', 'docker daemon', 'permission denied')
+        for message in DAEMON_ERROR_MESSAGES
     )

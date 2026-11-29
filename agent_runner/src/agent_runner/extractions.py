@@ -7,6 +7,17 @@ from pathlib import Path
 from depencity import NodeKind, ScopeKind, build, profile
 
 
+def candidate_extraction_failures(workspace: Path):
+    paths = subprocess.check_output(
+        ['git', 'diff', '--no-renames', '--name-only', '-z', '--diff-filter=M',
+         'HEAD', '--', '*.py'], cwd=workspace,
+    )
+    for path in os.fsdecode(paths).split('\0')[:-1]:
+        before = subprocess.check_output(['git', 'show', f'HEAD:{path}'], cwd=workspace)
+        for failure in extraction_failures(before, (workspace / path).read_bytes()):
+            yield f'{path}: {failure}'
+
+
 def extraction_failures(before, after):
     def functions(source):
         return {
@@ -24,8 +35,9 @@ def extraction_failures(before, after):
 def _caller_extraction_failures(name, previous, caller, helpers):
     called = set()
     for node in caller.nodes:
-        if node.kind == NodeKind.CALL:
-            called.update(node.collect_call_targets()[0])
+        if node.kind != NodeKind.CALL:
+            continue
+        called.update(node.collect_call_targets()[0])
     called.intersection_update(helpers)
     if not called:
         return
@@ -38,14 +50,3 @@ def _caller_extraction_failures(name, previous, caller, helpers):
                 or helper_count <= after_count):
             yield (f'{name} -> {helper.path()}: source_before={before_count}, '
                    f'source_after={after_count}, helper_after={helper_count}')
-
-
-def candidate_extraction_failures(workspace: Path):
-    paths = subprocess.check_output(
-        ['git', 'diff', '--no-renames', '--name-only', '-z', '--diff-filter=M',
-         'HEAD', '--', '*.py'], cwd=workspace,
-    )
-    for path in map(os.fsdecode, paths.split(b'\0')[:-1]):
-        before = subprocess.check_output(['git', 'show', f'HEAD:{path}'], cwd=workspace)
-        for failure in extraction_failures(before, (workspace / path).read_bytes()):
-            yield f'{path}: {failure}'

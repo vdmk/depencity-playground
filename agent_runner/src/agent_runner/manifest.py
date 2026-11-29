@@ -47,9 +47,10 @@ def _resolve_source_root(settings: dict, data: dict, repo: Path) -> None:
     if not isinstance(value, str) or not value.strip() or Path(value).is_absolute():
         raise click.UsageError('source_root must be a repository-relative directory')
     source_root = (repo / value).resolve()
-    if not source_root.is_relative_to(repo) or not source_root.is_dir():
-        raise click.UsageError('source_root must be a directory inside the repository')
-    settings['source_root'] = source_root.relative_to(repo).as_posix()
+    if source_root.is_relative_to(repo) and source_root.is_dir():
+        settings['source_root'] = source_root.relative_to(repo).as_posix()
+        return
+    raise click.UsageError('source_root must be a directory inside the repository')
 
 
 def _read_manifest(path: Path) -> dict:
@@ -74,10 +75,11 @@ def _default_settings(path: Path) -> dict:
 def _configure_mode(settings: dict, data: dict) -> set[str]:
     """Validate mode-specific options and install their defaults."""
     for key in ('name', 'mode', 'repo', 'log_root', 'task', 'build_root', 'dockerfile'):
-        if key in data:
-            if not isinstance(data[key], str) or not data[key].strip():
-                raise click.UsageError(f'{key} must be a nonempty string')
-            settings[key] = data[key]
+        if key not in data:
+            continue
+        if not isinstance(data[key], str) or not data[key].strip():
+            raise click.UsageError(f'{key} must be a nonempty string')
+        settings[key] = data[key]
     if 'log_root' not in settings:
         raise click.UsageError('manifest requires log_root')
     mode = settings['mode']
@@ -138,8 +140,8 @@ def _apply_table_values(settings: dict, table: str, fields: tuple, values: dict,
         if (key in ('workers', 'require_unchanged_coverage', 'enforce_extraction_path_limits')
                 and mode != 'workspaces'):
             raise click.UsageError(f'agent.{key} requires workspaces mode')
-        elif (key in ('require_unchanged_coverage', 'enforce_extraction_path_limits')
-              and not isinstance(value, bool)):
+        if (key in ('require_unchanged_coverage', 'enforce_extraction_path_limits')
+                and not isinstance(value, bool)):
             raise click.UsageError(f'agent.{key} must be a boolean')
         settings[key] = value
 
@@ -208,9 +210,11 @@ def _resolve_evaluation_paths(settings: dict, repo: Path) -> None:
     if settings['target'] == settings['test_script']:
         raise click.UsageError('evaluation.target and test_script must be different files')
     metrics = settings['metrics']
-    if (not isinstance(metrics, list) or not metrics
-            or any(not isinstance(metric, str) or not metric.strip() for metric in metrics)
-            or len(set(metrics)) != len(metrics)):
+    if not isinstance(metrics, list) or not metrics:
+        raise click.UsageError('evaluation.metrics must be a nonempty array of unique metric names')
+    if any(not isinstance(metric, str) or not metric.strip() for metric in metrics):
+        raise click.UsageError('evaluation.metrics must be a nonempty array of unique metric names')
+    if len(set(metrics)) != len(metrics):
         raise click.UsageError('evaluation.metrics must be a nonempty array of unique metric names')
     if (settings['reject_if_not_improved'] is not False
             and settings['reject_if_not_improved'] not in ('all', 'depencity')):

@@ -38,21 +38,6 @@ class Runner(ABC):
         finally:
             signal.signal(signal.SIGINT, previous_handler)
 
-    def _collect_results(self, futures):
-        successful = True
-        for future in as_completed(futures):
-            if self._future_failed(future, futures[future]):
-                successful = False
-        return successful
-
-    @staticmethod
-    def _future_failed(future, name):
-        try:
-            return not future.result()
-        except (OSError, subprocess.CalledProcessError) as error:
-            click.echo(f'{name}: stopped after runner error ({error})')
-            return True
-
     def handle_interrupt(self, _signum, _frame):
         if self.stopping:
             raise KeyboardInterrupt
@@ -71,6 +56,19 @@ class Runner(ABC):
         click.echo(f'{run_name}: launching')
         result = self.codex.run(run_name, work_dir, self.worker_prompt(name))
         click.echo(f'{run_name}: finished with return code {result.return_code}')
-        if result.return_code:
+        if result.return_code != 0:
             click.echo(f'{name}: stopped after nonzero exit')
         return result
+
+    def _collect_results(self, futures):
+        failures = [self._future_failed(future, futures[future]) for future in as_completed(futures)]
+        return not any(failures)
+
+    @staticmethod
+    def _future_failed(future, name):
+        try:
+            result = future.result()
+        except (OSError, subprocess.CalledProcessError) as error:
+            click.echo(f'{name}: stopped after runner error ({error})')
+            return True
+        return not result
