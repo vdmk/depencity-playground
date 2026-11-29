@@ -42,10 +42,11 @@ class Codex:
         stderr_log = Path(f'{log_path}.stderr.log')
         summary_path = Path(f'{log_path}.summary.json')
         result, summary = self._run_codex(work_dir, stdout_log, stderr_log, summary_path, task)
-        succeeded = result.returncode == 0
-        short_summary = summary['short_summary'].strip() if succeeded else ''
-        report = summary['report'] if succeeded else ''
-        return CodexResult(result.returncode, short_summary, report)
+        return CodexResult(
+            result.returncode,
+            summary['short_summary'].strip(),
+            summary['report'],
+        )
 
     def _run_codex(self, work_dir: Path, stdout_log: Path, stderr_log: Path,
                    summary_path: Path, task: str):
@@ -93,18 +94,28 @@ class Codex:
         ])
         with stdout_log.open('w') as stdout, stderr_log.open('w') as stderr:
             result = subprocess.run(command, cwd=work_dir, stdout=stdout, stderr=stderr)
-        summary = json.loads(summary_path.read_text()) if result.returncode == 0 else None
+        summary = json.loads(summary_path.read_text()) if result.returncode == 0 else {
+            'short_summary': '', 'report': '',
+        }
         return result, summary
 
 
 def _filesystem_config(work_dir: Path, source_root: str, codex: str,
                        log_dir: Path) -> str:
+    filesystem = _filesystem_permissions(work_dir, source_root, codex, log_dir)
+    rules = ', '.join(f'{json.dumps(path)} = {json.dumps(access)}'
+                      for path, access in filesystem.items())
+    return f'permissions.project.filesystem={{ {rules} }}'
+
+
+def _filesystem_permissions(work_dir: Path, source_root: str, codex: str,
+                             log_dir: Path) -> dict[str, str]:
     workspace = work_dir.resolve()
     write_root = workspace / source_root
     resolved_write_root = write_root.resolve()
     if not write_root.is_relative_to(workspace) or resolved_write_root != write_root:
         raise ValueError('source_root must resolve directly inside the worker checkout')
-    filesystem = {
+    return {
         ':root': 'deny',
         ':minimal': 'read',
         ':tmpdir': 'deny',
@@ -114,9 +125,8 @@ def _filesystem_config(work_dir: Path, source_root: str, codex: str,
         str(write_root): 'write',
         str(log_dir.resolve()): 'deny',
     }
-    rules = ', '.join(f'{json.dumps(path)} = {json.dumps(access)}'
-                      for path, access in filesystem.items())
-    return f'permissions.project.filesystem={{ {rules} }}'
+
+
 def _create_mcp_server_options(
     name: str,
     arguments: list[str],

@@ -38,13 +38,18 @@ def main(
 ) -> None:
     workspace_root = workspace.resolve()
     build_root = build_root.resolve()
+    dockerfile = _resolve_dockerfile(build_root, dockerfile)
+    create_server(workspace_root, build_root, dockerfile, image).run()
+
+
+def _resolve_dockerfile(build_root: Path, dockerfile: Path) -> Path:
     try:
         dockerfile = _inside(build_root, dockerfile)
     except ValueError as error:
         raise click.ClickException(str(error)) from error
     if not dockerfile.is_file():
         raise click.ClickException(f'Dockerfile does not exist: {dockerfile}')
-    create_server(workspace_root, build_root, dockerfile, image).run()
+    return dockerfile
 
 
 def create_server(

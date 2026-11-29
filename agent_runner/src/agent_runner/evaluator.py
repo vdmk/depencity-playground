@@ -103,9 +103,10 @@ class Evaluator:
         return result['returncode']
 
     def accepts(self, before, after_values):
-        if not self.reject_if_not_improved:
-            return True
-        return metrics_improved(self.metrics, before.values, after_values)
+        return (
+            not self.reject_if_not_improved
+            or metrics_improved(self.metrics, before.values, after_values)
+        )
 
     def evaluate(self, before, log_path, agent_return_code):
         accepted = False

@@ -27,9 +27,7 @@ def _run_iteration(runner, variant, iteration):
 
 def _restore_finished_iteration(runner, prefix):
     report_path = Path(f'{prefix}.evaluation.json')
-    if not report_path.exists():
-        return False
-    suffix = _finished_iteration_suffix(report_path)
+    suffix = _finished_iteration_suffix(report_path) if report_path.exists() else None
     if suffix is None:
         return False
     runner.evaluator.restore_target(Path(f'{prefix}.{suffix}.py').read_bytes())

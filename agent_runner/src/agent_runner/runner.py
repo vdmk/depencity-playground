@@ -82,7 +82,9 @@ def _resolve_resumed_log_root(settings, base, mode):
 def _write_metadata(settings, log_root, resume):
     """Preserve run metadata while replacing its resolved settings."""
     metadata_path = log_root / 'metadata.json'
-    metadata = json.loads(metadata_path.read_text()) if resume and metadata_path.exists() else {}
+    metadata = {}
+    if resume and metadata_path.exists():
+        metadata = json.loads(metadata_path.read_text())
     if not resume:
         commit = subprocess.run(
             ['git', 'rev-parse', 'HEAD'], cwd=settings['repo'],

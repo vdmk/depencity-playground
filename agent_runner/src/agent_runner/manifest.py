@@ -142,15 +142,20 @@ def _apply_table_values(settings: dict, table: str, fields: tuple, values: dict,
     if unknown:
         raise click.UsageError(f'unknown {table} keys: {", ".join(sorted(unknown))}')
     for key, value in values.items():
-        if mode == 'workspaces' and key in ('target', 'test_script'):
-            raise click.UsageError(f'evaluation.{key} requires evaluated mode')
-        if (key in ('workers', 'require_unchanged_coverage', 'enforce_extraction_path_limits')
-                and mode != 'workspaces'):
-            raise click.UsageError(f'agent.{key} requires workspaces mode')
-        if (key in ('require_unchanged_coverage', 'enforce_extraction_path_limits')
-                and not isinstance(value, bool)):
-            raise click.UsageError(f'agent.{key} must be a boolean')
-        settings[key] = value
+        _apply_table_value(settings, key, value, mode)
+
+
+def _apply_table_value(settings: dict, key: str, value, mode: str) -> None:
+    """Validate and apply one manifest table value."""
+    if mode == 'workspaces' and key in ('target', 'test_script'):
+        raise click.UsageError(f'evaluation.{key} requires evaluated mode')
+    if (key in ('workers', 'require_unchanged_coverage', 'enforce_extraction_path_limits')
+            and mode != 'workspaces'):
+        raise click.UsageError(f'agent.{key} requires workspaces mode')
+    if (key in ('require_unchanged_coverage', 'enforce_extraction_path_limits')
+            and not isinstance(value, bool)):
+        raise click.UsageError(f'agent.{key} must be a boolean')
+    settings[key] = value
 
 
 def _validate_agent_settings(settings: dict) -> None:
