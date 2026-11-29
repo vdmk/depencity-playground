@@ -75,12 +75,18 @@ and compare the package profile with the run record.
 
 Keep the cherry-picked commits separate on `main` while the human reviews the
 integrated batch and its validation results. Ask for review and wait for explicit
-approval before squashing. Once approved, squash the batch into one commit on
-`main`, preserving all earlier commits. Verify that the squash commit has the
-same tree as the validated batch.
+approval before squashing. Once approved, run the squash script from the
+repository root with `main` checked out. Pass the commit immediately before the
+batch and a one-line summary.
 
-Use this commit-message format, listing the original commit subjects in
-cherry-pick order with their autorefactor prefixes removed:
+```sh
+python3 scripts/squash_agent_runner_batch.py "$base_commit" "$summary"
+```
+
+The script preserves earlier commits and verifies that the squash commit has
+the same tree as the validated batch. It uses this commit-message format and
+lists the original subjects in cherry-pick order with their `auto-refactor:`
+prefixes removed.
 
 ```text
 autorefactor: <summary>
