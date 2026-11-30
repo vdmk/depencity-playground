@@ -27,3 +27,21 @@ def test_file_semaphore_retries_when_all_slots_are_held(monkeypatch):
 
         with utils.acquire_file_semaphore(name, 2):
             sleep.assert_called_once()
+
+
+def test_file_semaphore_closes_slot_when_locking_fails(monkeypatch):
+    name = f'test-file-semaphore-{uuid4().hex}'
+    error = OSError('lock failed')
+    flock = Mock(side_effect=error)
+    monkeypatch.setattr(utils.fcntl, 'flock', flock)
+
+    with pytest.raises(OSError, match='lock failed') as raised:
+        with utils.acquire_file_semaphore(name, 1):
+            pytest.fail('A failed lock acquired a slot')
+
+    slot = flock.call_args.args[0]
+    try:
+        assert raised.value is error
+        assert slot.closed
+    finally:
+        slot.close()

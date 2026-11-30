@@ -1,5 +1,6 @@
 import json
 import re
+from pathlib import Path
 
 import click
 import pytest
@@ -68,6 +69,30 @@ def test_manifest_rejects_invalid_settings(settings, tables, message, tmp_path):
                         + '\n' + tables)
 
     with pytest.raises(click.UsageError, match=re.escape(message)):
+        load_manifest(manifest)
+
+
+def test_manifest_rejects_escaping_source_root_before_probing_directory(tmp_path, monkeypatch):
+    repo = tmp_path / 'repo'
+    repo.mkdir()
+    outside = tmp_path / 'outside'
+    outside.mkdir()
+    (repo / 'src').symlink_to(outside, target_is_directory=True)
+    manifest = tmp_path / 'run.toml'
+    manifest.write_text(
+        'mode = "workspaces"\nrepo = "repo"\nsource_root = "src"\n'
+        'log_root = "logs"\ndockerfile = "Dockerfile.test"\n'
+        f'build_root = {json.dumps(str(INPUTS / "build"))}\n'
+    )
+    is_dir = Path.is_dir
+
+    def check_directory(path, *args, **kwargs):
+        assert path != outside, 'Directory probe escaped the repository'
+        return is_dir(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'is_dir', check_directory)
+
+    with pytest.raises(click.UsageError, match='source_root must be a directory inside the repository'):
         load_manifest(manifest)
 
 
