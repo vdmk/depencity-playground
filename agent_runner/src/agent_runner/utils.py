@@ -19,15 +19,25 @@ def acquire_file_semaphore(name: str, capacity: int) -> Iterator[None]:
         raise ValueError('Semaphore name must be a single path component')
     lock_dir = Path(f'/tmp/{name}-{os.getuid()}')
     lock_dir.mkdir(mode=0o700, exist_ok=True)
+    slot = _acquire_file_slot(lock_dir, capacity)
+    with slot:
+        yield
+
+
+def _acquire_file_slot(lock_dir: Path, capacity: int):
+    """Lock the first available slot, waiting until one can be reserved."""
     # Keep the lock files in place so all callers lock the same inodes.
     while True:
         for index in range(capacity):
             path = lock_dir / str(index)
-            with path.open('a') as slot:
-                try:
-                    fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except BlockingIOError:
-                    continue
-                yield
-                return
+            slot = path.open('a')
+            try:
+                fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                slot.close()
+                continue
+            except BaseException:
+                slot.close()
+                raise
+            return slot
         time.sleep(0.1)

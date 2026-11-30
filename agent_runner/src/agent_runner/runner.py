@@ -72,8 +72,9 @@ def _resolve_resumed_log_root(settings, base, mode):
     saved = load_manifest(record)
     if settings['iterations'] < saved['iterations']:
         raise click.UsageError('agent.iterations cannot be less than the saved total')
-    comparable_keys = (settings.keys() | saved.keys()) - {'iterations', 'reject_if_not_improved'}
-    for key in comparable_keys:
+    for key in settings.keys() | saved.keys():
+        if key in ('iterations', 'reject_if_not_improved'):
+            continue
         if settings.get(key) != saved.get(key):
             raise click.ClickException('manifest settings differ from the saved run')
     return record.parent
@@ -82,26 +83,37 @@ def _resolve_resumed_log_root(settings, base, mode):
 def _write_metadata(settings, log_root, resume):
     """Preserve run metadata while replacing its resolved settings."""
     metadata_path = log_root / 'metadata.json'
+    metadata = _resolved_metadata(settings, log_root, resume, metadata_path)
+    pending = log_root / 'metadata.json.tmp'
+    pending.write_text(json.dumps(metadata, indent=2) + '\n')
+    pending.replace(metadata_path)
+
+
+def _resolved_metadata(settings, log_root, resume, metadata_path):
+    """Load or initialize metadata and attach the resolved settings."""
     metadata = {}
     if resume and metadata_path.exists():
         metadata = json.loads(metadata_path.read_text())
     if not resume:
-        commit = subprocess.run(
-            ['git', 'rev-parse', 'HEAD'], cwd=settings['repo'],
-            capture_output=True, text=True,
-        )
-        try:
-            depencity_version = version('depencity')
-        except PackageNotFoundError:
-            depencity_version = None
-        metadata = {
-            'commit_hash': commit.stdout.strip() if commit.returncode == 0 else None,
-            'depencity_version': depencity_version,
-        }
+        metadata = _initial_metadata(settings)
     metadata['settings'] = recorded_settings(settings, log_root)
-    pending = log_root / 'metadata.json.tmp'
-    pending.write_text(json.dumps(metadata, indent=2) + '\n')
-    pending.replace(metadata_path)
+    return metadata
+
+
+def _initial_metadata(settings):
+    """Collect the repository and Depencity versions for a new run."""
+    commit = subprocess.run(
+        ['git', 'rev-parse', 'HEAD'], cwd=settings['repo'],
+        capture_output=True, text=True,
+    )
+    try:
+        depencity_version = version('depencity')
+    except PackageNotFoundError:
+        depencity_version = None
+    return {
+        'commit_hash': commit.stdout.strip() if commit.returncode == 0 else None,
+        'depencity_version': depencity_version,
+    }
 
 
 def _run_configured(settings, log_root, resume, mode) -> bool:
@@ -180,9 +192,11 @@ def _source_files(repo, source_root):
 
 def _is_source_file(name):
     """Return whether a file belongs to the source inventory."""
-    if name == '__init__.py' or name.startswith(('.', 'test_')):
-        return False
-    return name.endswith('.py')
+    return (
+        name.endswith('.py')
+        and name != '__init__.py'
+        and not name.startswith(('.', 'test_'))
+    )
 
 
 def _run_in_place(settings, log_root, resume):

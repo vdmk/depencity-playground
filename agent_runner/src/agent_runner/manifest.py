@@ -231,7 +231,7 @@ def _validate_metric_policy(settings: dict) -> None:
     metrics = settings['metrics']
     if not isinstance(metrics, list) or not metrics:
         raise click.UsageError('evaluation.metrics must be a nonempty array of unique metric names')
-    if any(not isinstance(metric, str) or not metric.strip() for metric in metrics):
+    if not all(isinstance(metric, str) and metric.strip() for metric in metrics):
         raise click.UsageError('evaluation.metrics must be a nonempty array of unique metric names')
     if len(set(metrics)) != len(metrics):
         raise click.UsageError('evaluation.metrics must be a nonempty array of unique metric names')
@@ -241,7 +241,7 @@ def _validate_metric_policy(settings: dict) -> None:
 
 
 def recorded_settings(settings: dict, directory: Path) -> dict:
-    fields = {key for keys in TABLES.values() for key in keys}
+    fields = set().union(*TABLES.values())
     record = {key: value for key, value in settings.items() if key not in fields}
     for key in ('repo', 'log_root', 'build_root'):
         record[key] = os.path.relpath(settings[key], directory)
