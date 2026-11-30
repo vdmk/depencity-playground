@@ -205,18 +205,24 @@ def _resolve_dockerfile(settings: dict) -> str:
     raise click.UsageError('dockerfile must be an existing file inside build_root')
 
 
+def _resolve_evaluation_file(settings: dict, key: str, repo: Path) -> None:
+    """Resolve one evaluation file and ensure it is a repository file."""
+    value = settings.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise click.UsageError('evaluation requires target and test_script')
+    source = (repo / value).resolve()
+    try:
+        settings[key] = str(source.relative_to(repo))
+    except ValueError as error:
+        raise click.UsageError(f'evaluation.{key} must be inside repo') from error
+    if not source.is_file():
+        raise click.UsageError(f'evaluation.{key} is not a file: {source}')
+
+
 def _resolve_evaluation_paths(settings: dict, repo: Path) -> None:
     """Resolve evaluation files and validate evaluation-only settings."""
     for key in ('target', 'test_script'):
-        if not isinstance(settings.get(key), str) or not settings[key].strip():
-            raise click.UsageError('evaluation requires target and test_script')
-        source = (repo / settings[key]).resolve()
-        try:
-            settings[key] = str(source.relative_to(repo))
-        except ValueError as error:
-            raise click.UsageError(f'evaluation.{key} must be inside repo') from error
-        if not source.is_file():
-            raise click.UsageError(f'evaluation.{key} is not a file: {source}')
+        _resolve_evaluation_file(settings, key, repo)
     if settings['target'] == settings['test_script']:
         raise click.UsageError('evaluation.target and test_script must be different files')
 

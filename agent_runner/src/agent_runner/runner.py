@@ -72,11 +72,10 @@ def _resolve_resumed_log_root(settings, base, mode):
     saved = load_manifest(record)
     if settings['iterations'] < saved['iterations']:
         raise click.UsageError('agent.iterations cannot be less than the saved total')
-    if any(
-        settings.get(key) != saved.get(key)
-        for key in (settings.keys() | saved.keys()) - {'iterations', 'reject_if_not_improved'}
-    ):
-        raise click.ClickException('manifest settings differ from the saved run')
+    comparable_keys = (settings.keys() | saved.keys()) - {'iterations', 'reject_if_not_improved'}
+    for key in comparable_keys:
+        if settings.get(key) != saved.get(key):
+            raise click.ClickException('manifest settings differ from the saved run')
     return record.parent
 
 
@@ -152,24 +151,38 @@ def _run_workspaces(settings, log_root):
     codex = _create_codex(settings, log_root)
     runner_class = FreshRunner if settings['branch_mode'] == 'fresh' else IncrementalRunner
     source_root = settings.get('source_root', '.')
-    task = settings['task']
-    if 'source_root' in settings:
-        task += f' The source directory is {source_root}.'
-    source_files = []
-    for directory, subdirs, files in (repo / source_root).walk():
-        subdirs[:] = [name for name in subdirs if not name.startswith('.') and name not in ('out', 'tests')]
-        for name in files:
-            if name == '__init__.py' or not name.endswith('.py') or name.startswith(('.', 'test_')):
-                continue
-            source_files.append((directory / name).relative_to(repo).as_posix())
+    task = settings['task'] + (
+        f' The source directory is {source_root}.'
+        if 'source_root' in settings
+        else ''
+    )
     runner = runner_class(
         codex, repo, settings['workers'], task, settings['iterations'],
-        log_root.name, sorted(source_files), settings.get('require_unchanged_coverage', False),
+        log_root.name, _source_files(repo, source_root), settings.get('require_unchanged_coverage', False),
         settings.get('enforce_extraction_path_limits', False),
         source_root=source_root,
         improvement_metrics=settings.get('metrics', ()) if settings.get('reject_if_not_improved') else (),
     )
     return runner.run()
+
+
+def _source_files(repo, source_root):
+    """List Python source files under the configured source root."""
+    source_files = []
+    for directory, subdirs, files in (repo / source_root).walk():
+        subdirs[:] = [name for name in subdirs if not name.startswith('.') and name not in ('out', 'tests')]
+        for name in files:
+            if not _is_source_file(name):
+                continue
+            source_files.append((directory / name).relative_to(repo).as_posix())
+    return sorted(source_files)
+
+
+def _is_source_file(name):
+    """Return whether a file belongs to the source inventory."""
+    if name == '__init__.py' or name.startswith(('.', 'test_')):
+        return False
+    return name.endswith('.py')
 
 
 def _run_in_place(settings, log_root, resume):

@@ -144,6 +144,10 @@ def _build_docker_image(
         build_root,
         'Docker image build',
     )
+    _raise_if_docker_build_failed(build)
+
+
+def _raise_if_docker_build_failed(build: subprocess.CompletedProcess[str]) -> None:
     if build.returncode != 0:
         raise RuntimeError(f'Docker image build failed: {build.stdout.strip()}')
 

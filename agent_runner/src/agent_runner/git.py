@@ -46,21 +46,27 @@ class Git:
 
     @contextmanager
     def create_workspace_branch(self, name, iteration):
+        workspace = self._create_workspace(name, iteration)
+        try:
+            yield Branch(workspace)
+        finally:
+            self._finish_workspace(workspace)
+
+    def _create_workspace(self, name, iteration):
         base = self.base
         if iteration > 1 and self.base_ref != 'HEAD':
             base = run_git(self.repo, 'rev-parse', self.base_ref)
         with self.lock:
-            workspace = create_worktree(self.repo, self.root, name, iteration, base)
-        try:
-            yield Branch(workspace)
-        finally:
-            dirty = run_git(workspace, 'status', '--porcelain')
-            if dirty:
-                click.echo(f'Preserving worktree with uncommitted changes: {workspace}')
-                raise OSError(f'uncommitted changes; preserving worktree: {workspace}')
-            with self.lock:
-                run_git(self.repo, 'worktree', 'remove', str(workspace))
-                click.echo(f'Deleted worktree: {workspace}; branch preserved')
+            return create_worktree(self.repo, self.root, name, iteration, base)
+
+    def _finish_workspace(self, workspace):
+        dirty = run_git(workspace, 'status', '--porcelain')
+        if dirty:
+            click.echo(f'Preserving worktree with uncommitted changes: {workspace}')
+            raise OSError(f'uncommitted changes; preserving worktree: {workspace}')
+        with self.lock:
+            run_git(self.repo, 'worktree', 'remove', str(workspace))
+            click.echo(f'Deleted worktree: {workspace}; branch preserved')
 
 
 def create_worktree(repo, root, name, iteration, base):

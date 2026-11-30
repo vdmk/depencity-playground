@@ -21,14 +21,12 @@ def candidate_extraction_failures(workspace: Path):
 
 
 def extraction_failures(before, after):
-    previous = {
-        scope.path(): scope for scope in build(before).walk_scopes()
-        if scope.kind == ScopeKind.FUNCTION
-    }
-    current = {
-        scope.path(): scope for scope in build(after).walk_scopes()
-        if scope.kind == ScopeKind.FUNCTION
-    }
+    previous = {}
+    current = {}
+    for scopes, source in ((previous, before), (current, after)):
+        for scope in build(source).walk_scopes():
+            if scope.kind == ScopeKind.FUNCTION:
+                scopes[scope.path()] = scope
     helpers = {current[name] for name in current.keys() - previous.keys()}
     for name in sorted(previous.keys() & current.keys()):
         yield from _caller_extraction_failures(name, previous[name], current[name], helpers)
