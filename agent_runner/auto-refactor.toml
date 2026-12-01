@@ -34,6 +34,7 @@ Do not:
 - Replace a direct return with a temporary variable used only by a later return.
 - Replace a direct validation guard with `try`/`except` solely to reuse a computed value or reduce a complexity metric.
 - Replace explicit comparisons with zero with implicit truthiness checks. Keep comparisons such as `result.return_code != 0` and `result.return_code == 0`.
+- Use a boolean as a tuple index to choose between two values. Keep the explicit conditional, such as `'candidate' if report['accepted'] else 'before'`.
 - Inline calls that perform work or have side effects into conditions. Keep simple, side-effect-free getters inline when readable. For example, assign `result = self.run_iteration(name, iteration, self.repo)` before checking `if result.return_code != 0:`.
 - Extract part of a logical condition into a single-use variable solely to reduce expression paths.
 - Replace a Python built-in with a loop, extra branches, or manual bookkeeping solely to reduce call counts. Keep the built-in when it expresses the operation more directly.
