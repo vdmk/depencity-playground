@@ -19,8 +19,7 @@ def acquire_file_semaphore(name: str, capacity: int) -> Iterator[None]:
         raise ValueError('Semaphore name must be a single path component')
     lock_dir = Path(f'/tmp/{name}-{os.getuid()}')
     lock_dir.mkdir(mode=0o700, exist_ok=True)
-    slot = _acquire_file_slot(lock_dir, capacity)
-    with slot:
+    with _acquire_file_slot(lock_dir, capacity):
         yield
 
 

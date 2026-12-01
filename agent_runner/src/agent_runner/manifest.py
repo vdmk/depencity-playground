@@ -90,12 +90,12 @@ def _configure_mode(settings: dict, data: dict) -> set[str]:
     if mode == 'evaluated':
         _configure_evaluated(settings, data)
         allowed.add('evaluation')
-        settings.update(metrics=['graph.paths.expressions.count'], reject_if_not_improved=False)
-    elif mode == 'workspaces':
+    if mode == 'workspaces':
         _configure_workspaces(settings, data)
         if 'evaluation' in data:
             allowed.add('evaluation')
-            settings.update(metrics=['graph.paths.expressions.count'], reject_if_not_improved=False)
+    if 'evaluation' in allowed:
+        settings.update(metrics=['graph.paths.expressions.count'], reject_if_not_improved=False)
     if 'branch_mode' in data and mode != 'workspaces':
         raise click.UsageError('branch_mode requires workspaces mode')
     return allowed

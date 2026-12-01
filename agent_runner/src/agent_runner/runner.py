@@ -43,6 +43,11 @@ def run(manifest: Path, resume: bool, workers: int | None, iterations: int | Non
         settings['workers'] = workers
     if iterations is not None:
         settings['iterations'] = iterations
+    _execute_run(settings, resume, mode)
+
+
+def _execute_run(settings, resume, mode):
+    """Resolve run paths, record metadata, and execute the configured runner."""
     base = Path(settings['log_root'])
     log_root = _resolve_log_root(settings, base, resume, mode)
     _write_metadata(settings, log_root, resume)
@@ -72,11 +77,14 @@ def _resolve_resumed_log_root(settings, base, mode):
     saved = load_manifest(record)
     if settings['iterations'] < saved['iterations']:
         raise click.UsageError('agent.iterations cannot be less than the saved total')
-    for key in settings.keys() | saved.keys():
-        if key in ('iterations', 'reject_if_not_improved'):
-            continue
-        if settings.get(key) != saved.get(key):
-            raise click.ClickException('manifest settings differ from the saved run')
+    current_settings = settings.copy()
+    saved_settings = saved.copy()
+    current_settings.pop('iterations', None)
+    current_settings.pop('reject_if_not_improved', None)
+    saved_settings.pop('iterations', None)
+    saved_settings.pop('reject_if_not_improved', None)
+    if current_settings != saved_settings:
+        raise click.ClickException('manifest settings differ from the saved run')
     return record.parent
 
 
