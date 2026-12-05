@@ -67,7 +67,7 @@ class Codex:
                 '--workspace', str(work_dir),
                 '--build-root', str(self.build_root),
                 '--dockerfile', self.dockerfile,
-            ], work_dir, ['docker'],
+            ], work_dir, ['docker', 'graph_dot'],
         ))
         command.extend([
             '--config', 'default_permissions="project"',

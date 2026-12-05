@@ -74,6 +74,28 @@ async def test_docker_matches_mcp_contract(name, replies, test_command, monkeypa
     assert run.call_args_list == expected_calls
 
 
+@pytest.mark.anyio
+@pytest.mark.parametrize('anyio_backend', ('asyncio',))
+async def test_graph_dot_returns_workspace_file_graph(tmp_path):
+    source = tmp_path / 'example.py'
+    source.write_text('def example(value):\n    return value + 1\n')
+    server = mcp.create_server(tmp_path, tmp_path, tmp_path / 'Dockerfile')
+
+    async with Client(server) as client:
+        result = await client.call_tool_mcp('graph_dot', {'path': 'example.py'})
+        invalid = await client.call_tool_mcp('graph_dot', {'path': '.'})
+        outside = await client.call_tool_mcp('graph_dot', {'path': '../example.py'})
+
+    assert not result.is_error
+    dot = result.structured_content['result']
+    assert dot.startswith('digraph {')
+    assert 'return value + 1' in dot
+    assert invalid.is_error
+    assert 'path must point to a Python file' in invalid.content[0].text
+    assert outside.is_error
+    assert 'path must be inside workspace' in outside.content[0].text
+
+
 @pytest.mark.parametrize(('name', 'exit_code'), (('startup', 0), ('outside_build_root', 1)))
 def test_mcp_cli_matches_contract(name, exit_code, monkeypatch):
     case = FIXTURES / 'mcp' / name

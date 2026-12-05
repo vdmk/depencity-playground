@@ -283,7 +283,7 @@ def test_plain_codex_failure_returns_no_summary(tmp_path, monkeypatch, fake_whic
 
     assert codex.run('turn', INPUTS / 'repo', 'task') == CodexResult(7, '')
     args, = run.call_args.args
-    assert 'mcp_servers.agent-runner.enabled_tools=["docker"]' in args
+    assert 'mcp_servers.agent-runner.enabled_tools=["docker", "graph_dot"]' in args
     assert all('mcp_servers.depencity.' not in arg for arg in args)
     fake_which.assert_called_once_with('codex')
 

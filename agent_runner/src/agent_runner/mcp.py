@@ -1,4 +1,4 @@
-"""MCP tool for Docker testing."""
+"""MCP tools for Docker testing and dependency graph inspection."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 import click
+from depencity import build_target, to_dot
 from fastmcp import Context, FastMCP
 from fastmcp.server.lifespan import lifespan
 
@@ -69,6 +70,7 @@ def create_server(
 
     mcp = FastMCP('agent-runner', lifespan=app_lifespan)
     mcp.tool(docker)
+    mcp.tool(graph_dot)
     return mcp
 
 
@@ -83,6 +85,14 @@ async def docker(
         command=command,
         **ctx.lifespan_context,
     )
+
+
+async def graph_dot(ctx: Context, path: str) -> str:
+    """Return a workspace Python file's Depencity dependency graph as DOT."""
+    target = _inside(ctx.lifespan_context['workspace_root'], path)
+    if target.suffix != '.py' or not target.is_file():
+        raise ValueError(f'path must point to a Python file: {path}')
+    return await asyncio.to_thread(lambda: to_dot(build_target(target)))
 
 
 def _docker(

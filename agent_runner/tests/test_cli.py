@@ -223,7 +223,7 @@ def test_in_place_continue(tmp_path, monkeypatch, fake_which):
         '--config', f'mcp_servers.agent-runner.args={json.dumps(docker)}',
         '--config', f'mcp_servers.agent-runner.cwd={json.dumps(str(repo))}',
         '--config', 'mcp_servers.agent-runner.default_tools_approval_mode="approve"',
-        '--config', 'mcp_servers.agent-runner.enabled_tools=["docker"]',
+        '--config', 'mcp_servers.agent-runner.enabled_tools=["docker", "graph_dot"]',
         '--config', 'default_permissions="project"',
         '--config', 'permissions.project.filesystem={ ":root" = "deny", ":minimal" = "read", '
         '":tmpdir" = "deny", ":slash_tmp" = "deny", '

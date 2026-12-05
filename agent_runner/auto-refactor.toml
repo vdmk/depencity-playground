@@ -8,14 +8,16 @@ dockerfile = "docker/test/Dockerfile"
 log_root = "../out/agent-runner-refactor"
 task = """
 Simplify the code in your assigned files while preserving public behavior.
-Start with the function or method in your assigned files with the highest own_profile.graph.paths.expressions.count.
-If you can't make a change, try again within your session with a different perspective. Consider a larger, coherent refactoring across related functions before reporting no change.
+Start with the highest-scoring function or method in your assigned files where you have a distinct, untried idea. Rank functions by own_profile.graph.paths.expressions.count and check prior attempt reports before choosing.
+Identify a specific dependency the edit would remove, such as a repeated calculation or a value carried into logic that does not use it. If the profile leaves you unsure where to simplify, call the Agent Runner MCP tool `graph_dot` with the workspace-relative Python file path to inspect its dependency graph. If an approach fails, try a different dependency or move to the next function. Report no change when you have exhausted your distinct ideas.
 
 Use Depencity to report graph.paths.expressions.count, call.occurrences.total.count, and call.dependencies.external.distinct_count across the full source directory before and after each change. Explain which branches account for the reduction and any tradeoffs.
 
 For each file you change, use Depencity MCP to capture a profile before and after the edit with all scopes included. Report the file's __root__ graph.paths.expressions.count and the number of function scopes before and after. Count methods and nested functions, and exclude modules, classes, and comprehensions.
 
-Use the package and file metrics for reporting only. Measure each coordinator extraction separately using own_profile.graph.paths.expressions.count. Record source_before, source_after, and helper_after. Require both:
+Use file and function profiles to guide your search. Keep a candidate only if the package-wide `graph.paths.expressions.count` strictly decreases.
+
+Measure each coordinator extraction separately using own_profile.graph.paths.expressions.count. Record source_before, source_after, and helper_after. Require both:
 source_after + helper_after < source_before
 helper_after > source_after
 Reject an extraction if the caller only checks a guard or opens a context manager and delegates the entire remaining body to the new helper.
