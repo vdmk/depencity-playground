@@ -17,7 +17,7 @@ class FreshRunner(WorktreeRunner):
     def _run_attempt(self, name, iteration):
         with self.git.create_workspace_branch(name, iteration) as branch:
             result = self.run_iteration(name, iteration, branch.work_dir)
-            if result.return_code != 0:
-                return False
-            self.finish_attempt(name, iteration, branch, result)
-        return True
+            success = result.return_code == 0
+            if success:
+                self.finish_attempt(name, iteration, branch, result)
+        return success

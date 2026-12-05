@@ -19,10 +19,7 @@ class EvaluatedRunner(InPlaceRunner):
         target = (repo / target).resolve().relative_to(repo)
         test_script = (repo / test_script).resolve().relative_to(repo)
         if not resume:
-            for relative_path in (target, test_script):
-                destination = checked_workspace_path(workspace, relative_path)
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(repo / relative_path, destination)
+            self._copy_workspace_inputs(repo, workspace, target, test_script)
         super().__init__(codex, workspace, task, iterations, resume=resume)
         self.evaluator = Evaluator(
             workspace, target, metrics, test_script,
@@ -30,6 +27,12 @@ class EvaluatedRunner(InPlaceRunner):
             build_root=codex.build_root, dockerfile=codex.dockerfile,
         )
         self.task += f' Target: {target}. Tests: {test_script}.'
+
+    def _copy_workspace_inputs(self, repo, workspace, target, test_script):
+        for relative_path in (target, test_script):
+            destination = checked_workspace_path(workspace, relative_path)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(repo / relative_path, destination)
 
     def run_worker(self, name):
         for iteration in range(1, self.iterations + 1):

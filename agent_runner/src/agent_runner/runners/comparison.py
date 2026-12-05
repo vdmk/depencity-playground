@@ -38,7 +38,7 @@ def _finished_iteration_suffix(report_path):
     try:
         report = json.loads(report_path.read_text())
     except json.JSONDecodeError:
-        report = {'status': None}
+        return None
     return ('candidate' if report['accepted'] else 'before') if report.get(
         'status'
     ) in ('accepted', 'rejected') else None

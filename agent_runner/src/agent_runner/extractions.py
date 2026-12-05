@@ -4,7 +4,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from depencity import NodeKind, ScopeKind, build, profile
+from depencity import NodeKind, Scope, ScopeKind, build, profile
 
 
 def candidate_extraction_failures(workspace: Path):
@@ -23,11 +23,12 @@ def candidate_extraction_failures(workspace: Path):
 def extraction_failures(before, after):
     previous = {}
     current = {}
-    for scopes, source in ((previous, before), (current, after)):
-        for scope in build(source).walk_scopes():
-            if scope.kind != ScopeKind.FUNCTION:
-                continue
-            scopes[scope.path()] = scope
+    for scope in build(before).walk_scopes():
+        if scope.kind == ScopeKind.FUNCTION:
+            previous[scope.path()] = scope
+    for scope in build(after).walk_scopes():
+        if scope.kind == ScopeKind.FUNCTION:
+            current[scope.path()] = scope
     helpers = {current[name] for name in current.keys() - previous.keys()}
     for name in sorted(previous.keys() & current.keys()):
         yield from _caller_extraction_failures(name, previous[name], current[name], helpers)
@@ -42,7 +43,7 @@ def _caller_extraction_failures(name, previous, caller, helpers):
     called.intersection_update(helpers)
     before_count = profile(previous).graph__paths__expressions__count
     after_count = profile(caller).graph__paths__expressions__count
-    for helper in sorted(called, key=lambda scope: scope.path()):
+    for helper in sorted(called, key=Scope.path):
         helper_count = profile(helper).graph__paths__expressions__count
         if (None not in (before_count, after_count, helper_count)
                 and after_count + helper_count < before_count

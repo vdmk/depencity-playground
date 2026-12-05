@@ -63,7 +63,7 @@ class WorktreeRunner(Runner):
         with self.attempt_lock:
             previous = [record for record in self.attempts
                         if record['status'] != 'accepted' and
-                        (record['worker'] == name or not assigned_files.isdisjoint(record['files']))]
+                        (record['worker'] == name or assigned_files.intersection(record['files']))]
         if previous:
             prompt += (' Choose an untried scope in your assignment before retrying a recorded attempt. '
                        'If all scopes have been tried, use the recorded reasons to choose a different approach. '

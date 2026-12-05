@@ -28,8 +28,7 @@ def _acquire_file_slot(lock_dir: Path, capacity: int):
     # Keep the lock files in place so all callers lock the same inodes.
     while True:
         for index in range(capacity):
-            path = lock_dir / str(index)
-            slot = path.open('a')
+            slot = (lock_dir / str(index)).open('a')
             try:
                 fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:

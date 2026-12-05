@@ -41,12 +41,7 @@ class Codex:
         stdout_log = Path(f'{log_path}.jsonl')
         stderr_log = Path(f'{log_path}.stderr.log')
         summary_path = Path(f'{log_path}.summary.json')
-        result, summary = self._run_codex(work_dir, stdout_log, stderr_log, summary_path, task)
-        return CodexResult(
-            result.returncode,
-            summary['short_summary'].strip(),
-            summary['report'],
-        )
+        return self._run_codex(work_dir, stdout_log, stderr_log, summary_path, task)
 
     def _run_codex(self, work_dir: Path, stdout_log: Path, stderr_log: Path,
                    summary_path: Path, task: str):
@@ -97,7 +92,11 @@ class Codex:
         summary = json.loads(summary_path.read_text()) if result.returncode == 0 else {
             'short_summary': '', 'report': '',
         }
-        return result, summary
+        return CodexResult(
+            result.returncode,
+            summary['short_summary'].strip(),
+            summary['report'],
+        )
 
 
 def _filesystem_config(work_dir: Path, source_root: str, codex: str,
