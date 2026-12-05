@@ -12,6 +12,7 @@
     "branch_mode": "fresh",
     "agent": {
       "model": "gpt-6-luna",
+      "reasoning_effort": "medium",
       "iterations": 2,
       "workers": 1
     }

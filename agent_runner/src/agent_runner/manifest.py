@@ -15,7 +15,8 @@ DEFAULT_TASK = (
 
 # Fields belonging to each TOML table.
 TABLES = {
-    'agent': ('model', 'iterations', 'workers', 'require_unchanged_coverage', 'enforce_extraction_path_limits'),
+    'agent': ('model', 'reasoning_effort', 'iterations', 'workers',
+              'require_unchanged_coverage', 'enforce_extraction_path_limits'),
     'evaluation': ('target', 'test_script', 'metrics', 'reject_if_not_improved'),
 }
 
@@ -69,7 +70,7 @@ def _read_manifest(path: Path) -> dict:
 def _default_settings(path: Path) -> dict:
     """Create settings with the defaults shared by all manifest modes."""
     return dict(name=path.parent.name, mode='in-place', repo='.', task=DEFAULT_TASK,
-                model='gpt-6-luna', iterations=1)
+                model='gpt-6-luna', reasoning_effort='medium', iterations=1)
 
 
 def _configure_mode(settings: dict, data: dict) -> set[str]:
@@ -167,6 +168,8 @@ def _validate_agent_settings(settings: dict) -> None:
         raise click.UsageError('branch_mode must be fresh or incremental')
     if not isinstance(settings['model'], str) or not settings['model'].strip():
         raise click.UsageError('agent.model must be a nonempty string')
+    if settings['reasoning_effort'] not in ('none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'):
+        raise click.UsageError('invalid agent.reasoning_effort')
 
 
 def _read_task_file(settings: dict, data: dict, path: Path) -> None:

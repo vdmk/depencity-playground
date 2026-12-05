@@ -210,7 +210,7 @@ def test_comparison_replays_completed_turns_and_retries_a_partial_record(tmp_pat
 def test_comparison_does_not_start_turns_after_interrupt(tmp_path, fake_which, monkeypatch):
     comparison = ComparisonRunner(
         INPUTS / 'repo', tmp_path, 'task', 'model', 1, Path('target.py'), (METRIC,),
-        Path('test_target.py'), False, False, INPUTS / 'build', 'Dockerfile.test',
+        Path('test_target.py'), False, False, INPUTS / 'build', 'Dockerfile.test', 'medium',
     )
     run_codex = Mock()
     monkeypatch.setattr(runner.Codex, 'run', run_codex)

@@ -18,7 +18,8 @@ class Codex:
     """Run fresh agent sessions using the configured model."""
 
     def __init__(self, model: str, log_dir: Path, build_root: Path,
-                 dockerfile: str, with_depencity: bool = True, source_root: str = '.') -> None:
+                 dockerfile: str, reasoning_effort: str, with_depencity: bool = True,
+                 source_root: str = '.') -> None:
         self.build_root = build_root
         self.dockerfile = dockerfile
         self.model = model
@@ -27,6 +28,7 @@ class Codex:
         self.log_dir = log_dir
         self.with_depencity = with_depencity
         self.source_root = source_root
+        self.reasoning_effort = reasoning_effort
 
     def run(
         self,
@@ -52,6 +54,8 @@ class Codex:
             '--skip-git-repo-check',
             '--json',
             '--ignore-user-config',
+            '--config',
+            f'model_reasoning_effort={json.dumps(self.reasoning_effort)}',
         ]
         project = Path(__file__).resolve().parents[3]
         if self.with_depencity:

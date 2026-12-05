@@ -214,6 +214,7 @@ def test_in_place_continue(tmp_path, monkeypatch, fake_which):
     ]
     codex_args = [
         executable, 'exec', '--ephemeral', '--skip-git-repo-check', '--json', '--ignore-user-config',
+        '--config', 'model_reasoning_effort="medium"',
         '--config', 'mcp_servers.depencity.command="uv"',
         '--config', f'mcp_servers.depencity.args={json.dumps(depencity)}',
         '--config', f'mcp_servers.depencity.cwd={json.dumps(str(repo))}',

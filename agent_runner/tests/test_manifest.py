@@ -45,6 +45,7 @@ INPUTS = FIXTURES / 'runner/input'
     ({}, '[agent]\niterations = 0', 'agent.iterations must be an integer'),
     ({}, '[agent]\nmodel = 1', 'agent.model must be a nonempty string'),
     ({}, '[agent]\nmodel = " "', 'agent.model must be a nonempty string'),
+    ({}, '[agent]\nreasoning_effort = "invalid"', 'invalid agent.reasoning_effort'),
     ({'task': '"change this"', 'task_file': '"task.txt"'}, '', 'use task or task_file, not both'),
     ({'task_file': 'true'}, '', 'task_file must be a nonempty string'),
     ({'task_file': '""'}, '', 'task_file must be a nonempty string'),

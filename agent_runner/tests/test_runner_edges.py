@@ -270,7 +270,7 @@ def test_cli_module_entry_point(monkeypatch, capsys):
 def test_codex_requires_an_executable(tmp_path, fake_which):
     fake_which.side_effect = None
     fake_which.return_value = None
-    codex = Codex('model', tmp_path, INPUTS / 'build', 'Dockerfile.test')
+    codex = Codex('model', tmp_path, INPUTS / 'build', 'Dockerfile.test', 'medium')
 
     with pytest.raises(FileNotFoundError, match='codex CLI was not found'):
         codex.run('turn', INPUTS / 'repo', 'task')
@@ -279,7 +279,7 @@ def test_codex_requires_an_executable(tmp_path, fake_which):
 def test_plain_codex_failure_returns_no_summary(tmp_path, monkeypatch, fake_which):
     run = Mock(return_value=subprocess.CompletedProcess([], 7))
     monkeypatch.setattr(subprocess, 'run', run)
-    codex = Codex('model', tmp_path, INPUTS / 'build', 'Dockerfile.test', with_depencity=False)
+    codex = Codex('model', tmp_path, INPUTS / 'build', 'Dockerfile.test', 'medium', with_depencity=False)
 
     assert codex.run('turn', INPUTS / 'repo', 'task') == CodexResult(7, '')
     args, = run.call_args.args
@@ -295,7 +295,7 @@ def test_codex_grants_writes_only_under_the_configured_source_root(tmp_path, mon
     source.mkdir()
     run = Mock(return_value=subprocess.CompletedProcess([], 7))
     monkeypatch.setattr(subprocess, 'run', run)
-    codex = Codex('model', tmp_path, INPUTS / 'build', 'Dockerfile.test', source_root='src')
+    codex = Codex('model', tmp_path, INPUTS / 'build', 'Dockerfile.test', 'medium', source_root='src')
 
     assert codex.run('turn', checkout, 'task').return_code == 7
     args, = run.call_args.args
@@ -312,7 +312,7 @@ def test_codex_rejects_source_roots_that_escape_the_checkout(source_root, tmp_pa
     (checkout / 'link').symlink_to(tmp_path, target_is_directory=True)
     run = Mock()
     monkeypatch.setattr(subprocess, 'run', run)
-    codex = Codex('model', tmp_path, INPUTS / 'build', 'Dockerfile.test', source_root=source_root)
+    codex = Codex('model', tmp_path, INPUTS / 'build', 'Dockerfile.test', 'medium', source_root=source_root)
 
     with pytest.raises(ValueError, match='source_root must resolve directly inside the worker checkout'):
         codex.run('turn', checkout, 'task')

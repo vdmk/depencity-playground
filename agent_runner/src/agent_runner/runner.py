@@ -144,7 +144,8 @@ def _run_comparison(settings, log_root, resume):
     return ComparisonRunner(
         repo, log_root, settings['task'], settings['model'], settings['iterations'],
         Path(settings['target']), tuple(settings['metrics']), Path(settings['test_script']), resume,
-        settings['reject_if_not_improved'], variants=settings['variants'], **_docker_options(settings),
+        settings['reject_if_not_improved'], reasoning_effort=settings['reasoning_effort'],
+        variants=settings['variants'], **_docker_options(settings),
     ).run()
 
 
@@ -220,6 +221,7 @@ def _create_codex(settings, directory):
     return Codex(
         settings['model'], directory,
         with_depencity=variants != ['plain'], source_root=settings.get('source_root', '.'),
+        reasoning_effort=settings['reasoning_effort'],
         **_docker_options(settings),
     )
 

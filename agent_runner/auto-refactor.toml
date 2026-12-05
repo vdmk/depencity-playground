@@ -46,6 +46,8 @@ Leave changes uncommitted for the runner.
 """
 
 [agent]
+model = "gpt-6-luna"
+reasoning_effort = "high"
 workers = 5
 iterations = 5
 require_unchanged_coverage = true
