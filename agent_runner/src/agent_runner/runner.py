@@ -43,12 +43,13 @@ def run(manifest: Path, resume: bool, workers: int | None, iterations: int | Non
         settings['workers'] = workers
     if iterations is not None:
         settings['iterations'] = iterations
-    _execute_run(settings, resume, mode)
+    _execute_run(settings, resume)
 
 
-def _execute_run(settings, resume, mode):
+def _execute_run(settings, resume):
     """Resolve run paths, record metadata, and execute the configured runner."""
     base = Path(settings['log_root'])
+    mode = settings['mode']
     log_root = _resolve_log_root(settings, base, resume, mode)
     _write_metadata(settings, log_root, resume)
     click.echo(f'Run: {log_root}')
@@ -203,8 +204,7 @@ def _is_source_file(name):
     """Return whether a file belongs to the source inventory."""
     return (
         name.endswith('.py')
-        and name != '__init__.py'
-        and not name.startswith(('.', 'test_'))
+        and not (name == '__init__.py' or name.startswith(('.', 'test_')))
     )
 
 

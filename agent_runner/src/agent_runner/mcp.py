@@ -90,9 +90,9 @@ async def docker(
 async def graph_dot(ctx: Context, path: str) -> str:
     """Return a workspace Python file's Depencity dependency graph as DOT."""
     target = _inside(ctx.lifespan_context['workspace_root'], path)
-    if target.suffix != '.py' or not target.is_file():
-        raise ValueError(f'path must point to a Python file: {path}')
-    return await asyncio.to_thread(lambda: to_dot(build_target(target)))
+    if target.suffix == '.py' and target.is_file():
+        return await asyncio.to_thread(lambda: to_dot(build_target(target)))
+    raise ValueError(f'path must point to a Python file: {path}')
 
 
 def _docker(
@@ -176,8 +176,9 @@ def _run_docker(
 
 
 def _raise_if_docker_daemon_unavailable(result: subprocess.CompletedProcess[str]) -> None:
-    if result.returncode != 0 and docker_daemon_unavailable(result.stdout):
-        raise RuntimeError(f'Docker daemon is unavailable: {result.stdout.strip()}')
+    output = result.stdout
+    if result.returncode != 0 and docker_daemon_unavailable(output):
+        raise RuntimeError(f'Docker daemon is unavailable: {output.strip()}')
 
 
 def _inside(root: Path, value: str | Path) -> Path:

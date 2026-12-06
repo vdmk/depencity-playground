@@ -54,7 +54,7 @@ class Git:
 
     def _create_workspace(self, name, iteration):
         base = self.base
-        if iteration > 1 and self.base_ref != 'HEAD':
+        if self.base_ref != 'HEAD' and iteration > 1:
             base = run_git(self.repo, 'rev-parse', self.base_ref)
         with self.lock:
             return create_worktree(self.repo, self.root, name, iteration, base)

@@ -78,9 +78,10 @@ def _configure_mode(settings: dict, data: dict) -> set[str]:
     for key in ('name', 'mode', 'repo', 'log_root', 'task', 'build_root', 'dockerfile'):
         if key not in data:
             continue
-        if not isinstance(data[key], str) or not data[key].strip():
+        value = data[key]
+        if not isinstance(value, str) or not value.strip():
             raise click.UsageError(f'{key} must be a nonempty string')
-        settings[key] = data[key]
+        settings[key] = value
     if 'log_root' not in settings:
         raise click.UsageError('manifest requires log_root')
     mode = settings['mode']
