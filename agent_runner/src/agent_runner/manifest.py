@@ -138,7 +138,7 @@ def _apply_manifest_values(settings: dict, data: dict, allowed: set[str]) -> Non
 
 def _apply_table_values(settings: dict, table: str, fields: tuple, values: dict, mode: str) -> None:
     """Validate the keys and values in one supported manifest table."""
-    unknown = values.keys() - set(fields)
+    unknown = values.keys() - fields
     if unknown:
         raise click.UsageError(f'unknown {table} keys: {", ".join(sorted(unknown))}')
     for key, value in values.items():
@@ -163,7 +163,7 @@ def _validate_agent_settings(settings: dict) -> None:
     for key, limit in (('iterations', 1000), ('workers', 100)):
         if key in settings and (type(settings[key]) is not int or not 1 <= settings[key] <= limit):
             raise click.UsageError(f'agent.{key} must be an integer between 1 and {limit}')
-    if 'branch_mode' in settings and settings['branch_mode'] not in ('fresh', 'incremental'):
+    if settings.get('branch_mode', 'fresh') not in ('fresh', 'incremental'):
         raise click.UsageError('branch_mode must be fresh or incremental')
     if not isinstance(settings['model'], str) or not settings['model'].strip():
         raise click.UsageError('agent.model must be a nonempty string')
@@ -231,12 +231,14 @@ def _resolve_evaluation_paths(settings: dict, repo: Path) -> None:
 
 def _validate_metric_policy(settings: dict) -> None:
     metrics = settings['metrics']
+    invalid_metrics = click.UsageError(
+        'evaluation.metrics must be a nonempty array of unique metric names')
     if not isinstance(metrics, list) or not metrics:
-        raise click.UsageError('evaluation.metrics must be a nonempty array of unique metric names')
+        raise invalid_metrics
     if not all(isinstance(metric, str) and metric.strip() for metric in metrics):
-        raise click.UsageError('evaluation.metrics must be a nonempty array of unique metric names')
+        raise invalid_metrics
     if len(set(metrics)) != len(metrics):
-        raise click.UsageError('evaluation.metrics must be a nonempty array of unique metric names')
+        raise invalid_metrics
     if (settings['reject_if_not_improved'] is not False
             and settings['reject_if_not_improved'] not in ('all', 'depencity')):
         raise click.UsageError('evaluation.reject_if_not_improved must be false, depencity, or all')

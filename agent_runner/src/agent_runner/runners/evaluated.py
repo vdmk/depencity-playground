@@ -80,7 +80,9 @@ class EvaluatedRunner(InPlaceRunner):
         target = self.evaluator.target.relative_to(work_dir)
         with TemporaryDirectory() as directory:
             turn = Path(directory).resolve()
-            self._prepare_candidate(turn, target, work_dir)
+            self._copy_workspace_inputs(
+                work_dir, turn, target, self.evaluator.test_script,
+            )
             result = super().run_iteration(name, iteration, turn)
             candidate = checked_workspace_path(turn, target)
             checked_target = self.evaluator.check_target()
@@ -94,8 +96,3 @@ class EvaluatedRunner(InPlaceRunner):
         )
         return result, report
 
-    def _prepare_candidate(self, turn, target, work_dir):
-        for relative in (target, self.evaluator.test_script):
-            destination = turn / relative
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(work_dir / relative, destination)

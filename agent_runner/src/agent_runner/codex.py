@@ -58,17 +58,18 @@ class Codex:
             f'model_reasoning_effort={json.dumps(self.reasoning_effort)}',
         ]
         project = Path(__file__).resolve().parents[3]
+        project_str = str(project)
         work_dir_str = str(work_dir)
         if self.with_depencity:
             command.extend(_create_mcp_server_options(
                 'depencity', [
-                    'run', '--project', str(project), 'depencity-mcp',
+                    'run', '--project', project_str, 'depencity-mcp',
                     '--workspace', work_dir_str,
                 ], work_dir, ['profile'],
             ))
         command.extend(_create_mcp_server_options(
             'agent-runner', [
-                'run', '--project', str(project), 'agent-runner-mcp',
+                'run', '--project', project_str, 'agent-runner-mcp',
                 '--workspace', work_dir_str,
                 '--build-root', str(self.build_root),
                 '--dockerfile', self.dockerfile,

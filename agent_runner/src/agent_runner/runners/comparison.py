@@ -13,10 +13,11 @@ VARIANTS = ('plain', 'depencity')
 
 def _prepare_iteration_checkpoint(runner, prefix):
     checkpoint = Path(f'{prefix}.before.py')
+    evaluator = runner.evaluator
     if checkpoint.exists():
-        runner.evaluator.restore_target(checkpoint.read_bytes())
+        evaluator.restore_target(checkpoint.read_bytes())
         return
-    checkpoint.write_bytes(runner.evaluator.check_target().read_bytes())
+    checkpoint.write_bytes(evaluator.check_target().read_bytes())
 
 
 def _run_iteration(runner, variant, iteration):
@@ -67,8 +68,9 @@ class ComparisonRunner(Runner):
     def run_worker(self, name):
         variant = self.variant_names[int(name.rsplit('-', 1)[1]) - 1]
         runner = self.variants[variant]
+        log_dir = runner.codex.log_dir
         for iteration in range(1, self.iterations + 1):
-            prefix = runner.codex.log_dir / f'{variant}.{iteration}'
+            prefix = log_dir / f'{variant}.{iteration}'
             if _restore_finished_iteration(runner, prefix):
                 continue
             if self.stopping:

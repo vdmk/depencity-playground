@@ -53,9 +53,8 @@ def _execute_run(settings, resume):
     log_root = _resolve_log_root(settings, base, resume, mode)
     _write_metadata(settings, log_root, resume)
     click.echo(f'Run: {log_root}')
-    if _run_configured(settings, log_root, resume, mode):
-        return
-    raise click.exceptions.Exit(1)
+    if not _run_configured(settings, log_root, resume, mode):
+        raise click.exceptions.Exit(1)
 
 
 def _resolve_log_root(settings, base, resume, mode):
@@ -76,15 +75,14 @@ def _resolve_resumed_log_root(settings, base, mode):
     if record is None:
         raise click.ClickException(f'no run to continue under {base}')
     saved = load_manifest(record)
-    if settings['iterations'] < saved['iterations']:
+    iterations = settings['iterations']
+    if iterations < saved['iterations']:
         raise click.UsageError('agent.iterations cannot be less than the saved total')
-    current_settings = settings.copy()
-    saved_settings = saved.copy()
-    current_settings.pop('iterations', None)
-    current_settings.pop('reject_if_not_improved', None)
-    saved_settings.pop('iterations', None)
-    saved_settings.pop('reject_if_not_improved', None)
-    if current_settings != saved_settings:
+    saved['iterations'] = iterations
+    saved.pop('reject_if_not_improved', None)
+    if 'reject_if_not_improved' in settings:
+        saved['reject_if_not_improved'] = settings['reject_if_not_improved']
+    if settings != saved:
         raise click.ClickException('manifest settings differ from the saved run')
     return record.parent
 
@@ -128,15 +126,12 @@ def _initial_metadata(settings):
 def _run_configured(settings, log_root, resume, mode) -> bool:
     """Build and execute the runner selected by the resolved settings."""
     if mode == 'evaluated':
-        runner = _run_comparison if len(settings['variants']) > 1 else _run_evaluated
-        return runner(settings, log_root, resume)
+        return (_run_comparison if len(settings['variants']) > 1 else _run_evaluated)(
+            settings, log_root, resume,
+        )
     if mode == 'workspaces':
         return _run_workspaces(settings, log_root)
     return _run_in_place(settings, log_root, resume)
-
-
-def _docker_options(settings):
-    return dict(build_root=Path(settings['build_root']), dockerfile=settings['dockerfile'])
 
 
 def _run_comparison(settings, log_root, resume):
@@ -144,9 +139,10 @@ def _run_comparison(settings, log_root, resume):
     repo = Path(settings['repo'])
     return ComparisonRunner(
         repo, log_root, settings['task'], settings['model'], settings['iterations'],
-        Path(settings['target']), tuple(settings['metrics']), Path(settings['test_script']), resume,
+        Path(settings['target']), settings['metrics'], Path(settings['test_script']), resume,
         settings['reject_if_not_improved'], reasoning_effort=settings['reasoning_effort'],
-        variants=settings['variants'], **_docker_options(settings),
+        variants=settings['variants'], build_root=Path(settings['build_root']),
+        dockerfile=settings['dockerfile'],
     ).run()
 
 
@@ -177,14 +173,13 @@ def _run_workspaces(settings, log_root):
         if 'source_root' in settings
         else ''
     )
-    runner = runner_class(
+    return runner_class(
         codex, repo, settings['workers'], task, settings['iterations'],
         log_root.name, _source_files(repo, source_root), settings.get('require_unchanged_coverage', False),
         settings.get('enforce_extraction_path_limits', False),
         source_root=source_root,
         improvement_metrics=settings.get('metrics', ()) if settings.get('reject_if_not_improved') else (),
-    )
-    return runner.run()
+    ).run()
 
 
 def _source_files(repo, source_root):
@@ -226,7 +221,7 @@ def _create_codex(settings, directory):
         settings['model'], directory,
         with_depencity=variants != ['plain'], source_root=settings.get('source_root', '.'),
         reasoning_effort=settings['reasoning_effort'],
-        **_docker_options(settings),
+        build_root=Path(settings['build_root']), dockerfile=settings['dockerfile'],
     )
 
 
