@@ -85,8 +85,7 @@ class WorktreeRunner(Runner):
                 return 'no_change', ''
             after = measure_root(workspace, workspace / self.source_root)
             if not metrics_improved(self.improvement_metrics, before, after):
-                values = ', '.join(f'{key}: {before[key]} -> {after[key]}' for key in self.improvement_metrics)
-                reason = f'Metrics did not improve ({values}).'
+                reason = f'Metrics did not improve ({", ".join(f"{key}: {before[key]} -> {after[key]}" for key in self.improvement_metrics)}).'
                 click.echo(f'{name}.{iteration}: rejected candidate: {reason}')
                 return 'rejected', reason
         if self.enforce_extraction_path_limits:

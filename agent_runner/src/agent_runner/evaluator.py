@@ -114,14 +114,15 @@ class Evaluator:
         try:
             self.restore_tests()
             self.check_target()
-            candidate = self.target.read_bytes() if self.target.exists() else b''
+            target = self.target
+            candidate = target.read_bytes() if target.exists() else b''
             Path(f'{log_path}.before.py').write_bytes(before.source)
             Path(f'{log_path}.candidate.py').write_bytes(candidate)
             before_lines = before.source.decode().splitlines(keepends=True)
             candidate_lines = candidate.decode().splitlines(keepends=True)
             diff = difflib.unified_diff(
                 before_lines, candidate_lines,
-                fromfile=f'before/{self.target.name}', tofile=f'candidate/{self.target.name}',
+                fromfile=f'before/{target.name}', tofile=f'candidate/{target.name}',
             )
             Path(f'{log_path}.diff').write_text(''.join(diff))
             after_values = None

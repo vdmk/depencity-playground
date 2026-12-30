@@ -62,7 +62,7 @@ def _resolve_log_root(settings, base, resume, mode):
     """Find the resumed run directory or create a new one."""
     if resume:
         return _resolve_resumed_log_root(settings, base, mode)
-    run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ') + f'-{os.getpid()}'
+    run_id = datetime.now(timezone.utc).strftime(f'%Y%m%dT%H%M%S%fZ-{os.getpid()}')
     log_root = base / run_id
     log_root.mkdir(parents=True)
     return log_root
@@ -157,13 +157,12 @@ def _run_evaluated(settings, log_root, resume):
     directory = log_root / variant
     directory.mkdir(parents=True, exist_ok=True)
     codex = _create_codex(settings, directory)
-    runner = EvaluatedRunner(
+    return EvaluatedRunner(
         codex, repo, settings['task'], settings['iterations'], Path(settings['target']),
         tuple(settings['metrics']), Path(settings['test_script']), workspace=directory / 'workspace',
         resume=resume,
         reject_if_not_improved=settings['reject_if_not_improved'] in ('all', variant),
-    )
-    return runner.run()
+    ).run()
 
 
 def _run_workspaces(settings, log_root):
@@ -192,12 +191,17 @@ def _source_files(repo, source_root):
     """List Python source files under the configured source root."""
     source_files = []
     for directory, subdirs, files in (repo / source_root).walk():
-        subdirs[:] = [name for name in subdirs if not name.startswith('.') and name not in ('out', 'tests')]
-        for name in files:
-            if not _is_source_file(name):
-                continue
-            source_files.append((directory / name).relative_to(repo).as_posix())
+        subdirs[:] = filter(_include_source_directory, subdirs)
+        source_files.extend(
+            (directory / name).relative_to(repo).as_posix()
+            for name in files
+            if _is_source_file(name)
+        )
     return sorted(source_files)
+
+
+def _include_source_directory(name):
+    return not name.startswith('.') and name not in ('out', 'tests')
 
 
 def _is_source_file(name):
