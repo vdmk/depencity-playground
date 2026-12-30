@@ -292,15 +292,15 @@ wheels = [
 
 [[package]]
 name = "depencity"
-version = "0.1.2"
+version = "0.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "mcp" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2e/db/68ef8daffcc4a953d09f9c7dfcc3529c46cbca6d39bd38896cc62dc4e4b7/depencity-0.1.2.tar.gz", hash = "sha256:8d30e36db0444efb245f21d6ce754cb3d5f17f498d3b3011512044458dc0923b", size = 2298341, upload-time = "2026-12-05T09:17:10.7Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/86/89/0c07036e0677d522687ef1630beb870bf919dbce387da68c33b885a8bed4/depencity-0.1.3.tar.gz", hash = "sha256:f0c42a766ce2655396c239ed9d823c67492284a85ad1ea6b9a7a281bec157bcf", size = 2316463, upload-time = "2026-12-06T19:16:31.699Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/32/10/3cbc4fc48bc574f1b342103d691ccdbd772593e48d3bd39eccb10eaea2b0/depencity-0.1.2-py3-none-any.whl", hash = "sha256:d5ad45b4c33d68ecbe4b1563814f11ee47b657a764e75e1a2dc627bf383a9ffc", size = 81983, upload-time = "2026-12-05T09:17:09.115Z" },
+    { url = "https://files.pythonhosted.org/packages/c7/d6/8f721b6af6082c26d2fe4c92590cf757b871e761175ebdad39710333f58f/depencity-0.1.3-py3-none-any.whl", hash = "sha256:0c0124e80e0e21c92796cc3ba6b553a6c2952a41a4aaf67639b3f23830dc4fc6", size = 82863, upload-time = "2026-12-06T19:16:30.275Z" },
 ]
 
 [[package]]
