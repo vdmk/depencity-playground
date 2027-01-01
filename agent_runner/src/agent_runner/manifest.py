@@ -161,11 +161,13 @@ def _apply_table_value(settings: dict, key: str, value, mode: str) -> None:
 def _validate_agent_settings(settings: dict) -> None:
     """Validate generic limits and options that apply to every runner mode."""
     for key, limit in (('iterations', 1000), ('workers', 100)):
-        if key in settings and (type(settings[key]) is not int or not 1 <= settings[key] <= limit):
+        value = settings[key] if key in settings else None
+        if key in settings and (type(value) is not int or not 1 <= value <= limit):
             raise click.UsageError(f'agent.{key} must be an integer between 1 and {limit}')
     if settings.get('branch_mode', 'fresh') not in ('fresh', 'incremental'):
         raise click.UsageError('branch_mode must be fresh or incremental')
-    if not isinstance(settings['model'], str) or not settings['model'].strip():
+    model = settings['model']
+    if not isinstance(model, str) or not model.strip():
         raise click.UsageError('agent.model must be a nonempty string')
     if settings['reasoning_effort'] not in ('none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'):
         raise click.UsageError('invalid agent.reasoning_effort')
@@ -190,8 +192,9 @@ def _resolve_build_paths(settings: dict, path: Path) -> None:
     for key in ('build_root', 'dockerfile'):
         if key not in settings:
             raise click.UsageError(f'manifest requires {key}')
+    manifest_dir = path.parent
     for key in ('repo', 'log_root', 'build_root'):
-        settings[key] = str((path.parent / settings[key]).resolve())
+        settings[key] = str((manifest_dir / settings[key]).resolve())
     repo = Path(settings['repo'])
     if not repo.is_dir():
         raise click.UsageError(f'repo is not a directory: {repo}')

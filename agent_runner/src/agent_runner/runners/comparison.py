@@ -56,12 +56,13 @@ class ComparisonRunner(Runner):
             directory = log_root / variant
             directory.mkdir(parents=True, exist_ok=True)
             workspace = directory / 'workspace'
-            codex = Codex(model, directory, build_root, dockerfile, reasoning_effort,
-                          with_depencity=variant == 'depencity')
+            target_path = workspace / target
             self.variants[variant] = EvaluatedRunner(
-                codex, repo, task, iterations, target, metrics, test_script,
+                Codex(model, directory, build_root, dockerfile, reasoning_effort,
+                      with_depencity=variant == 'depencity'),
+                repo, task, iterations, target, metrics, test_script,
                 workspace=workspace,
-                resume=resume and (workspace / target).exists(),
+                resume=resume and target_path.exists(),
                 reject_if_not_improved=reject_if_not_improved in ('all', variant),
             )
 

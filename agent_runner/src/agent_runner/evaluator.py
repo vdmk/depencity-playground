@@ -17,17 +17,20 @@ def measure_root(repo, target):
         [executable, 'profile', '--format', 'json', '--depth', '0', str(target)],
         cwd=repo, capture_output=True, text=True, check=True,
     )
-    for scope in json.loads(result.stdout)['scopes']:
-        if scope['id'] == '__root__':
-            return scope['profile']
+    scopes = json.loads(result.stdout)['scopes']
+    if scopes and scopes[0]['id'] == '__root__':
+        return scopes[0]['profile']
     raise ValueError(f'no root profile for {target}')
 
 
 def metrics_improved(metrics, before, after):
-    return (
-        all(after[key] <= before[key] for key in metrics)
-        and any(after[key] < before[key] for key in metrics)
-    )
+    improved = False
+    for key in metrics:
+        if after[key] > before[key]:
+            return False
+        if after[key] < before[key]:
+            improved = True
+    return improved
 
 
 def checked_workspace_path(root, relative):

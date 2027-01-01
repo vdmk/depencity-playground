@@ -15,8 +15,9 @@ def candidate_extraction_failures(workspace: Path):
     paths = os.fsdecode(paths).split('\0')
     paths.pop()
     for path in paths:
-        before = subprocess.check_output(['git', 'show', f'HEAD:{path}'], cwd=workspace)
-        for failure in extraction_failures(before, (workspace / path).read_bytes()):
+        for failure in extraction_failures(
+                subprocess.check_output(['git', 'show', f'HEAD:{path}'], cwd=workspace),
+                (workspace / path).read_bytes()):
             yield f'{path}: {failure}'
 
 
@@ -40,9 +41,9 @@ def _caller_extraction_failures(name, previous, caller, helpers):
         if node.kind != NodeKind.CALL:
             continue
         called.update(node.collect_call_targets()[0])
-    called.intersection_update(helpers)
     before_count = profile(previous).graph__paths__expressions__count
     after_count = profile(caller).graph__paths__expressions__count
+    called.intersection_update(helpers)
     for helper in sorted(called, key=Scope.path):
         helper_count = profile(helper).graph__paths__expressions__count
         if (None not in (before_count, after_count, helper_count)

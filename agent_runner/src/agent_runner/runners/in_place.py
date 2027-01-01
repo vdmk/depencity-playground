@@ -11,8 +11,9 @@ class InPlaceRunner(Runner):
         self.resume = resume
 
     def run_worker(self, name):
+        log_dir = self.codex.log_dir
         for iteration in range(1, self.iterations + 1):
-            if self.resume and (self.codex.log_dir / f'{name}.{iteration}.summary.json').exists():
+            if self.resume and (log_dir / f'{name}.{iteration}.summary.json').exists():
                 continue
             if self.run_iteration(name, iteration, self.repo).return_code != 0:
                 return False

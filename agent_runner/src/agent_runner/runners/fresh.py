@@ -7,12 +7,11 @@ class FreshRunner(WorktreeRunner):
     """Run each iteration in a new branch and temporary worktree."""
 
     def run_worker(self, name):
-        for iteration in range(1, self.iterations + 1):
-            if self.stopping:
-                break
-            if not self._run_attempt(name, iteration):
-                return False
-        return True
+        return all(
+            self._run_attempt(name, iteration)
+            for iteration in range(1, self.iterations + 1)
+            if not self.stopping
+        )
 
     def _run_attempt(self, name, iteration):
         with self.git.create_workspace_branch(name, iteration) as branch:

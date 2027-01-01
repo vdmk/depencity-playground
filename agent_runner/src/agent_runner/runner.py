@@ -60,21 +60,27 @@ def _execute_run(settings, resume):
 def _resolve_log_root(settings, base, resume, mode):
     """Find the resumed run directory or create a new one."""
     if resume:
-        return _resolve_resumed_log_root(settings, base, mode)
+        if mode == 'workspaces':
+            raise click.UsageError('workspaces mode does not support --continue')
+        return _resolve_resumed_log_root(settings, base)
     run_id = datetime.now(timezone.utc).strftime(f'%Y%m%dT%H%M%S%fZ-{os.getpid()}')
     log_root = base / run_id
     log_root.mkdir(parents=True)
     return log_root
 
 
-def _resolve_resumed_log_root(settings, base, mode):
+def _resolve_resumed_log_root(settings, base):
     """Validate saved settings and return the existing run directory."""
-    if mode == 'workspaces':
-        raise click.UsageError('workspaces mode does not support --continue')
     record = latest_record(base)
     if record is None:
         raise click.ClickException(f'no run to continue under {base}')
     saved = load_manifest(record)
+    _validate_resumed_settings(settings, saved)
+    return record.parent
+
+
+def _validate_resumed_settings(settings, saved):
+    """Check that resumed settings match the saved run."""
     iterations = settings['iterations']
     if iterations < saved['iterations']:
         raise click.UsageError('agent.iterations cannot be less than the saved total')
@@ -84,7 +90,6 @@ def _resolve_resumed_log_root(settings, base, mode):
         saved['reject_if_not_improved'] = settings['reject_if_not_improved']
     if settings != saved:
         raise click.ClickException('manifest settings differ from the saved run')
-    return record.parent
 
 
 def _write_metadata(settings, log_root, resume):
