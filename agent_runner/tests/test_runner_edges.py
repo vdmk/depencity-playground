@@ -27,7 +27,7 @@ from .utils import FIXTURES, read_json
 INPUTS = FIXTURES / 'runner/input'
 
 
-@pytest.mark.parametrize(('missing_lines', 'missing_branches'), ((0, 0), (1, 0), (0, 1)))
+@pytest.mark.parametrize(('missing_lines', 'missing_branches'), ((0, 0), (1, 0), (0, 1), (None, None)))
 @pytest.mark.parametrize('runner_type', (FreshRunner, IncrementalRunner))
 def test_worktree_commits_only_at_baseline_coverage(
     missing_lines, missing_branches, runner_type, tmp_path, monkeypatch,
@@ -44,6 +44,8 @@ def test_worktree_commits_only_at_baseline_coverage(
     codex.run.return_value = CodexResult(0, 'Simplify the workflow')
 
     def coverage_result(lines, branches):
+        if lines is None:
+            return json.dumps({'returncode': 1, 'output': 'tests failed\n'})
         totals = {'missing_lines': lines, 'num_statements': 10,
                   'missing_branches': branches, 'num_branches': 4}
         output = 'tests passed\n' + json.dumps({'totals': totals})

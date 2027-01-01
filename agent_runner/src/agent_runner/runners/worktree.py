@@ -120,6 +120,8 @@ class WorktreeRunner(Runner):
     def _coverage_result(self, result, log, label):
         output = result['output']
         log.write_text(output)
+        if result['returncode'] == 1 and label != 'baseline':
+            return None
         if result['returncode'] != 0:
             raise click.ClickException(f'{label}: coverage check failed; see {log}')
         return self._coverage_fractions(output)

@@ -36,7 +36,7 @@ In `workspaces` mode, set `workers` under `[agent]` and choose a top-level `bran
 
 Set the optional top-level `source_root` in workspaces mode to a directory relative to `repo`. Workers receive file assignments from that directory, have write access there, and can read the rest of the checkout for context and validation.
 
-Set `agent.require_unchanged_coverage = true` to run the built-in agent runner Docker suite before workers start and after each successful iteration. If statement or branch coverage differs from the baseline, the worker stops and leaves the candidate uncommitted in its worktree. The run directory holds the coverage logs.
+Set `agent.require_unchanged_coverage = true` to run the built-in agent runner Docker suite before workers start and after each successful iteration. If the candidate fails tests or its statement or branch coverage differs from the baseline, the worker rejects the candidate, discards its changes, and continues to the next iteration. The run directory holds the coverage logs.
 
 ## Configure a manifest
 
