@@ -26,6 +26,7 @@ Prefer guard clauses and early returns. Keep them when they make the main path e
 Order functions and methods from higher to lower levels of abstraction. Put public entry points and orchestration first, then the helpers they call, with low-level implementation details last.
 
 Do not:
+- Extract `range(...)` from `for ... in range(...)` into a separate variable.
 - Introduce calls to `map()`, including as replacements for comprehensions or generator expressions.
 - Use assignment expressions (`:=`, the walrus operator) in conditions.
 - Replace dict() with a {} literal.
