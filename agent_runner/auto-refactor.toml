@@ -31,10 +31,11 @@ Do not:
 - Replace dict() with a {} literal.
 - Replace dict.update() calls with individual key assignments.
 - Lower the expression-path count by duplicating an existing operation across branches.
+- Split a validation guard into multiple branches that raise the same exception type with the same message.
 - Replace binary arithmetic expressions with conditionals.
 - Combine nested `with` blocks into a single `with` statement.
 - Replace a direct return with a temporary variable used only by a later return.
-- Replace a direct validation guard with `try`/`except` solely to reuse a computed value or reduce a complexity metric.
+- Replace an existing boolean validation predicate with exception-based branching (`try`/`except`), even when doing so reduces expression paths or eliminates repeated computation.
 - Replace explicit comparisons with zero with implicit truthiness checks. Keep comparisons such as `result.return_code != 0` and `result.return_code == 0`.
 - Use a boolean as a tuple index to choose between two values. Keep the explicit conditional, such as `'candidate' if report['accepted'] else 'before'`.
 - Inline calls that perform work or have side effects into conditions. Keep simple, side-effect-free getters inline when readable. For example, assign `result = self.run_iteration(name, iteration, self.repo)` before checking `if result.return_code != 0:`.
