@@ -51,7 +51,8 @@ def _check_relative_path(relative):
 
 def _check_workspace_path(root, relative, path):
     """Reject symlinks in the workspace root and target path."""
-    if root.is_symlink() or path.resolve() != root.resolve() / relative:
+    resolved_root = root.resolve()
+    if root.is_symlink() or path.resolve() != resolved_root / relative:
         raise OSError(f'workspace symlinks are not allowed: {path}')
 
 
@@ -129,10 +130,10 @@ class Evaluator:
             )
             Path(f'{log_path}.diff').write_text(''.join(diff))
             after_values = None
-            test_return_code = None
             status = 'rejected' if agent_return_code == 0 else 'agent_failed'
-            if agent_return_code == 0:
-                test_return_code = self.run_tests(log_path)
+            test_return_code = (
+                self.run_tests(log_path) if agent_return_code == 0 else None
+            )
             if test_return_code == 0:
                 after_values = self.measure()
                 Path(f'{log_path}.profile.json').write_text(

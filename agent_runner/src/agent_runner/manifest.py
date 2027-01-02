@@ -161,8 +161,8 @@ def _apply_table_value(settings: dict, key: str, value, mode: str) -> None:
 def _validate_agent_settings(settings: dict) -> None:
     """Validate generic limits and options that apply to every runner mode."""
     for key, limit in (('iterations', 1000), ('workers', 100)):
-        value = settings.get(key)
-        if key in settings and (type(value) is not int or not 1 <= value <= limit):
+        value = settings.get(key, 1)
+        if not (type(value) is int and 1 <= value <= limit):
             raise click.UsageError(f'agent.{key} must be an integer between 1 and {limit}')
     if settings.get('branch_mode', 'fresh') not in ('fresh', 'incremental'):
         raise click.UsageError('branch_mode must be fresh or incremental')

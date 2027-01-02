@@ -29,8 +29,9 @@ class WorktreeRunner(Runner):
         self.attempts = []
         self.attempt_lock = Lock()
         self.baseline_coverage = None
+        source_count = len(source_files)
         self.file_assignments = {
-            f'agent-{index + 1:02d}': source_files[index::count] or [source_files[index % len(source_files)]]
+            f'agent-{index + 1:02d}': source_files[index::count] or [source_files[index % source_count]]
             for index in range(count)
         } if source_files else {}
 
@@ -79,8 +80,8 @@ class WorktreeRunner(Runner):
 
     def _candidate_rejection(self, name, iteration, branch):
         label = f'{name}.{iteration}'
+        workspace = branch.work_dir
         if self.improvement_metrics:
-            workspace = branch.work_dir
             before = self.before_metrics.pop(name)
             if not run_git(workspace, 'status', '--porcelain'):
                 return 'no_change', ''
@@ -90,13 +91,13 @@ class WorktreeRunner(Runner):
                 click.echo(f'{label}: rejected candidate: {reason}')
                 return 'rejected', reason
         if self.enforce_extraction_path_limits:
-            failures = list(candidate_extraction_failures(branch.work_dir))
+            failures = list(candidate_extraction_failures(workspace))
             for failure in failures:
                 click.echo(f'{label}: rejected extraction: {failure}')
             if failures:
                 return 'rejected', '\n'.join(failures)
         if (self.baseline_coverage is not None and
-                self.measure_coverage(branch.work_dir, label) != self.baseline_coverage):
+                self.measure_coverage(workspace, label) != self.baseline_coverage):
             click.echo(f'{label}: rejected candidate: coverage changed from baseline')
             return 'rejected', 'Coverage changed from baseline.'
         return None
