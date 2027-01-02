@@ -37,7 +37,7 @@ class EvaluatedRunner(InPlaceRunner):
     def run_worker(self, name):
         for iteration in range(1, self.iterations + 1):
             prefix = self.codex.log_dir / f'{name}.{iteration}'
-            if self._restore_completed_iteration(
+            if self.resume and self._restore_completed_iteration(
                 prefix, Path(f'{prefix}.evaluation.json'),
             ):
                 continue
@@ -52,7 +52,7 @@ class EvaluatedRunner(InPlaceRunner):
         return True
 
     def _restore_completed_iteration(self, prefix, report_path):
-        if self.resume and report_path.exists():
+        if report_path.exists():
             report = json.loads(report_path.read_text())
             if report.get('status') in ('accepted', 'rejected'):
                 self.evaluator.restore_target(Path(

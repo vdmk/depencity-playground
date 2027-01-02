@@ -26,9 +26,11 @@ def measure_root(repo, target):
 def metrics_improved(metrics, before, after):
     improved = False
     for key in metrics:
-        if after[key] > before[key]:
+        after_value = after[key]
+        before_value = before[key]
+        if after_value > before_value:
             return False
-        if after[key] < before[key]:
+        if after_value < before_value:
             improved = True
     return improved
 

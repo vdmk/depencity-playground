@@ -192,8 +192,9 @@ def _source_files(repo, source_root):
     source_files = []
     for directory, subdirs, files in (repo / source_root).walk():
         subdirs[:] = filter(_include_source_directory, subdirs)
+        relative_directory = directory.relative_to(repo)
         source_files.extend(
-            (directory / name).relative_to(repo).as_posix()
+            (relative_directory / name).as_posix()
             for name in files
             if _is_source_file(name)
         )

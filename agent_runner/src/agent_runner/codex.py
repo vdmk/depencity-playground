@@ -95,9 +95,9 @@ class Codex:
         ])
         with stdout_log.open('w') as stdout, stderr_log.open('w') as stderr:
             result = subprocess.run(command, cwd=work_dir, stdout=stdout, stderr=stderr)
-        summary = json.loads(summary_path.read_text()) if result.returncode == 0 else {
-            'short_summary': '', 'report': '',
-        }
+        summary = {'short_summary': '', 'report': ''}
+        if result.returncode == 0:
+            summary = json.loads(summary_path.read_text())
         return CodexResult(
             result.returncode,
             summary['short_summary'].strip(),
