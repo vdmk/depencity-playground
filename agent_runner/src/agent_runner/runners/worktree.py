@@ -62,8 +62,8 @@ class WorktreeRunner(Runner):
         prompt = self.task
         with self.attempt_lock:
             previous = [record for record in self.attempts
-                        if record['status'] != 'accepted' and
-                        (record['worker'] == name or assigned_files.intersection(record['files']))]
+                        if (record['worker'] == name or assigned_files.intersection(record['files'])) and
+                        record['status'] != 'accepted']
         if previous:
             prompt += (' Choose an untried scope in your assignment before retrying a recorded attempt. '
                        'If all scopes have been tried, use the recorded reasons to choose a different approach. '
@@ -78,6 +78,7 @@ class WorktreeRunner(Runner):
         )
 
     def _candidate_rejection(self, name, iteration, branch):
+        label = f'{name}.{iteration}'
         if self.improvement_metrics:
             workspace = branch.work_dir
             before = self.before_metrics.pop(name)
@@ -86,15 +87,14 @@ class WorktreeRunner(Runner):
             after = measure_root(workspace, workspace / self.source_root)
             if not metrics_improved(self.improvement_metrics, before, after):
                 reason = f'Metrics did not improve ({", ".join(f"{key}: {before[key]} -> {after[key]}" for key in self.improvement_metrics)}).'
-                click.echo(f'{name}.{iteration}: rejected candidate: {reason}')
+                click.echo(f'{label}: rejected candidate: {reason}')
                 return 'rejected', reason
         if self.enforce_extraction_path_limits:
             failures = list(candidate_extraction_failures(branch.work_dir))
             for failure in failures:
-                click.echo(f'{name}.{iteration}: rejected extraction: {failure}')
+                click.echo(f'{label}: rejected extraction: {failure}')
             if failures:
                 return 'rejected', '\n'.join(failures)
-        label = f'{name}.{iteration}'
         if (self.baseline_coverage is not None and
                 self.measure_coverage(branch.work_dir, label) != self.baseline_coverage):
             click.echo(f'{label}: rejected candidate: coverage changed from baseline')
@@ -120,9 +120,10 @@ class WorktreeRunner(Runner):
     def _coverage_result(self, result, log, label):
         output = result['output']
         log.write_text(output)
-        if result['returncode'] == 1 and label != 'baseline':
-            return None
-        if result['returncode'] != 0:
+        returncode = result['returncode']
+        if returncode != 0:
+            if returncode == 1 and label != 'baseline':
+                return None
             raise click.ClickException(f'{label}: coverage check failed; see {log}')
         return self._coverage_fractions(output)
 

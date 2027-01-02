@@ -50,15 +50,16 @@ def _execute_run(settings, resume):
     """Resolve run paths, record metadata, and execute the configured runner."""
     base = Path(settings['log_root'])
     mode = settings['mode']
-    log_root = _resolve_log_root(settings, base, resume, mode)
+    log_root = _resolve_log_root(settings, base, resume)
     _write_metadata(settings, log_root, resume)
     click.echo(f'Run: {log_root}')
     if not _run_configured(settings, log_root, resume, mode):
         raise click.exceptions.Exit(1)
 
 
-def _resolve_log_root(settings, base, resume, mode):
+def _resolve_log_root(settings, base, resume):
     """Find the resumed run directory or create a new one."""
+    mode = settings['mode']
     if resume:
         if mode == 'workspaces':
             raise click.UsageError('workspaces mode does not support --continue')
@@ -74,8 +75,7 @@ def _resolve_resumed_log_root(settings, base):
     record = latest_record(base)
     if record is None:
         raise click.ClickException(f'no run to continue under {base}')
-    saved = load_manifest(record)
-    _validate_resumed_settings(settings, saved)
+    _validate_resumed_settings(settings, load_manifest(record))
     return record.parent
 
 
@@ -208,7 +208,8 @@ def _is_source_file(name):
     """Return whether a file belongs to the source inventory."""
     return (
         name.endswith('.py')
-        and not (name == '__init__.py' or name.startswith(('.', 'test_')))
+        and not name.startswith(('.', 'test_'))
+        and name != '__init__.py'
     )
 
 

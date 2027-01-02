@@ -47,7 +47,7 @@ def _resolve_source_root(settings: dict, data: dict, repo: Path) -> None:
     if settings['mode'] != 'workspaces':
         raise click.UsageError('source_root requires workspaces mode')
     value = data['source_root']
-    if not isinstance(value, str) or not value.strip() or Path(value).is_absolute():
+    if not (isinstance(value, str) and value.strip() and not Path(value).is_absolute()):
         raise click.UsageError('source_root must be a repository-relative directory')
     source_root = (repo / value).resolve()
     if source_root.is_relative_to(repo) and source_root.is_dir():
@@ -161,7 +161,7 @@ def _apply_table_value(settings: dict, key: str, value, mode: str) -> None:
 def _validate_agent_settings(settings: dict) -> None:
     """Validate generic limits and options that apply to every runner mode."""
     for key, limit in (('iterations', 1000), ('workers', 100)):
-        value = settings[key] if key in settings else None
+        value = settings.get(key)
         if key in settings and (type(value) is not int or not 1 <= value <= limit):
             raise click.UsageError(f'agent.{key} must be an integer between 1 and {limit}')
     if settings.get('branch_mode', 'fresh') not in ('fresh', 'incremental'):

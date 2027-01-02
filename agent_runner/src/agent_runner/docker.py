@@ -50,7 +50,7 @@ def docker_build_command(
     return [
         executable, 'build',
         '--network', 'default',
-        '--file', str(dockerfile.relative_to(workspace)),
+        '--file', f'{dockerfile.relative_to(workspace)}',
         '--tag', image,
         str(workspace),
     ]
